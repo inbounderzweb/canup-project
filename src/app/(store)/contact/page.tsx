@@ -22,7 +22,7 @@ export default function ContactPage() {
             Questions about an order, a bulk quotation or a custom can? Send us a message and our team will get back to you, or chat with us on WhatsApp.
           </p>
           <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="mt-6 flex items-center gap-4 lift bg-surface p-5 hover:bg-accent-soft">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#25D366] text-white"><WhatsAppIcon className="h-6 w-6" /></span>
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#25D366] text-snow"><WhatsAppIcon className="h-6 w-6" /></span>
             <span><span className="block font-bold text-ink">Chat on WhatsApp</span><span className="text-[14px] text-body">Usually replies within the day</span></span>
           </a>
           <h3 className="mt-10 flex items-center gap-2 font-heading text-[22px] font-bold text-heading"><PinIcon className="h-5 w-5 text-accent" />Visit a store</h3>

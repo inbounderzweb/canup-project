@@ -42,7 +42,7 @@ export function ProfileForm({ p }: { p: ProfileDTO }) {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
-        <div className="relative grid h-20 w-20 place-items-center overflow-hidden rounded-none bg-accent font-heading text-3xl text-white">{avatar ? <Image src={avatar} alt="Profile photo" fill sizes="80px" className="object-cover" /> : (p.name[0] ?? "U").toUpperCase()}</div>
+        <div className="relative grid h-20 w-20 place-items-center overflow-hidden rounded-none bg-accent font-heading text-3xl text-snow">{avatar ? <Image src={avatar} alt="Profile photo" fill sizes="80px" className="object-cover" /> : (p.name[0] ?? "U").toUpperCase()}</div>
         <div className="space-x-2">
           <input ref={file} type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" hidden onChange={(e) => { const x = e.target.files?.[0]; if (x) void upload(x); e.target.value = ""; }} />
           <button type="button" className={btnGhost} disabled={up} onClick={() => file.current?.click()}>{up ? "Uploading…" : avatar ? "Change photo" : "Upload photo"}</button>

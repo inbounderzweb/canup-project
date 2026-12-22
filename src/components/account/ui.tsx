@@ -5,7 +5,7 @@ import { fmtDate, inr } from "@/lib/format";
 import type { OrderSummary } from "@/server/customer/orders";
 
 export const field = "w-full rounded-lg border border-line bg-white px-3 py-2.5 text-ink outline-none focus:border-line-strong disabled:bg-surface disabled:text-[#8a7b72]";
-export const btnPrimary = "inline-flex items-center justify-center rounded-none bg-accent px-6 py-2.5 text-white transition hover:bg-accent disabled:opacity-60";
+export const btnPrimary = "inline-flex items-center justify-center rounded-full bg-accent px-6 py-2.5 text-snow transition hover:bg-accent disabled:opacity-60";
 export const btnGhost = "inline-flex items-center justify-center rounded-full border border-line px-5 py-2 text-sm text-ink transition hover:bg-surface disabled:opacity-60";
 
 export const Card = ({ title, action, children, className = "" }: { title?: string; action?: ReactNode; children: ReactNode; className?: string }) => (

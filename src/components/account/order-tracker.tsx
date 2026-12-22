@@ -37,7 +37,7 @@ export function OrderTracker({ orderNumber, initial }: { orderNumber: string; in
           return (
             <li key={s.key} className="relative flex gap-3 pb-5 last:pb-0" aria-current={s.state === "current" ? "step" : undefined}>
               {i < d.timeline.length - 1 && <span className={`absolute left-[11px] top-6 h-[calc(100%-1.5rem)] w-0.5 ${s.state === "done" ? "bg-navy" : "bg-surface"}`} />}
-              <span className={`z-10 mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 text-[11px] ${bad ? "border-red-600 bg-red-600 text-white" : s.state === "upcoming" ? "border-line bg-white" : "border-line-strong bg-navy text-white"}`}>{s.state === "upcoming" ? "" : bad ? "!" : "✓"}</span>
+              <span className={`z-10 mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 text-[11px] ${bad ? "border-red-600 bg-red-600 text-snow" : s.state === "upcoming" ? "border-line bg-white" : "border-line-strong bg-navy text-white"}`}>{s.state === "upcoming" ? "" : bad ? "!" : "✓"}</span>
               <div className={s.state === "upcoming" ? "opacity-50" : ""}>
                 <p className={`text-sm ${s.state === "current" ? "font-semibold" : ""} text-ink`}>{s.label}</p>
                 {s.at && <p className="text-xs text-body">{fmtDate(s.at, true)}</p>}

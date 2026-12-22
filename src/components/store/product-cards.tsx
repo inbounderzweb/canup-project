@@ -24,12 +24,12 @@ export function ProductCard({ p, sizes = "(min-width:1280px) 20vw, (min-width:76
               className="image-drift object-cover" />
           )}
         </Link>
-        {off > 0 && <span className="absolute top-3 left-3 rounded-full bg-accent px-2.5 py-1 text-[12px] leading-none font-medium text-white">Save {off}%</span>}
+        {off > 0 && <span className="absolute top-3 left-3 rounded-full bg-accent px-2.5 py-1 text-[12px] leading-none font-medium text-snow">Save {off}%</span>}
         {!p.inStock && <span className="absolute top-3 right-3 rounded-full bg-navy px-2.5 py-1 text-[12px] leading-none font-medium text-white">Sold out</span>}
         {/* Touch screens: a compact round button that is always visible. With a mouse: a full bar that slides up on hover/focus. */}
         <AddToCartButton p={p}
           labelClassName="hidden [@media(hover:hover)]:inline"
-          className="absolute right-2 bottom-2 flex h-10 w-10 items-center justify-center gap-2 rounded-full bg-navy text-[13px] font-bold text-white uppercase shadow-md transition-all duration-300 hover:bg-accent hover:text-white disabled:cursor-not-allowed disabled:bg-navy/50 [@media(hover:hover)]:left-2 [@media(hover:hover)]:w-auto [@media(hover:hover)]:translate-y-3 [@media(hover:hover)]:rounded-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:shadow-none [@media(hover:hover)]:group-focus-within:translate-y-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-hover:opacity-100" />
+          className="absolute right-2 bottom-2 flex h-10 w-10 items-center justify-center gap-2 rounded-full bg-navy text-[13px] font-bold text-white uppercase shadow-md transition-all duration-300 hover:bg-accent hover:text-snow disabled:cursor-not-allowed disabled:bg-navy/50 [@media(hover:hover)]:left-2 [@media(hover:hover)]:w-auto [@media(hover:hover)]:translate-y-3 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:shadow-none [@media(hover:hover)]:group-focus-within:translate-y-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-hover:opacity-100" />
       </div>
       <div className="flex flex-1 flex-col pt-3.5">
         {p.categoryName && <p className="text-[12px] tracking-wider text-muted uppercase">{categoryLabel(p.categoryName)}</p>}

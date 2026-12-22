@@ -33,6 +33,28 @@ body {
   color: var(--color-ink);
 }
 
+/* Storefront dark theme: every page but the homepage (.store-skin, set by src/components/store/store-skin.tsx) when
+   <html data-theme="dark">, the same switch the homepage uses. The palette is swapped where it is defined, as on the
+   homepage: "white" becomes the page colour, and "navy"/"ink" (Thunder) become light text, so bg-navy + text-white
+   still reads as an inverted block. Text that must stay white (on Ruby Red, on photos) uses text-snow. */
+[data-theme="dark"] .store-skin {
+  --color-white: #161616;
+  --color-surface: #222222;
+  --color-accent-soft: #3a1a16;
+  --color-navy: #f2f2f2;
+  --color-navy-800: #d0d0d0;
+  --color-heading: #f2f2f2;
+  --color-ink: #f2f2f2;
+  --color-body: #c4c4c4;
+  --color-muted: #9c9c9c;
+  --color-line: #333333;
+  --color-line-strong: #4d4d4d;
+  color: var(--color-ink);
+  background-color: var(--color-white);
+}
+[data-theme="dark"]:has(.store-skin) { color-scheme: dark; }
+[data-theme="dark"]:has(.store-skin) body { background-color: #161616; }
+
 /* Shared storefront primitives */
 @utility container-page {
   width: 100%;
@@ -62,6 +84,7 @@ body {
   gap: 0.5rem;
   min-height: 48px;
   padding: 0.75rem 1.75rem;
+  border-radius: 9999px; /* capsule: every storefront button */
   font-size: 15px;
   font-weight: 700;
   text-transform: uppercase;
@@ -78,14 +101,14 @@ body {
 }
 @utility btn-navy {
   background-color: var(--color-navy);
-  color: #fff;
+  color: var(--color-white);
   &:hover:not(:disabled) { background-color: var(--color-navy-800); }
 }
 @utility btn-outline {
   border: 1px solid var(--color-navy);
   color: var(--color-navy);
-  background: #fff;
-  &:hover:not(:disabled) { background-color: var(--color-navy); color: #fff; }
+  background: var(--color-white);
+  &:hover:not(:disabled) { background-color: var(--color-navy); color: var(--color-white); }
 }
 @utility link-underline {
   display: inline-flex;
@@ -279,6 +302,7 @@ body {
   gap: 0.75rem;
   min-height: 52px;
   padding: 0 1.75rem;
+  border-radius: 9999px; /* capsule, like the rest of the store */
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.16em;

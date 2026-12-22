@@ -117,16 +117,16 @@ export function PromoTiles() {
             <div className="absolute inset-x-0 bottom-0 p-6 text-white md:p-7">
               <p className="text-[12px] font-bold tracking-[0.2em] text-accent uppercase">{p.eyebrow}</p>
               <h3 className="mt-1.5 font-heading text-[28px] leading-tight font-bold">{p.title}</h3>
-              <p className="mt-1 text-[14px] text-white/85">{p.copy}</p>
+              <p className="mt-1 text-[14px] text-snow/85">{p.copy}</p>
               <span className="mt-3 inline-flex items-center gap-1.5 text-[14px] font-bold">{p.cta}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
             </div>
           </Link>
         ))}
-        <Link href="/contact" className="group relative flex min-h-[260px] flex-col justify-end overflow-hidden rounded-[10px] bg-accent p-6 text-white md:min-h-[440px] md:p-7">
-          <span className="absolute top-4 right-6 font-heading text-[110px] leading-none font-extrabold text-white/40 md:text-[140px]" aria-hidden="true">03</span>
+        <Link href="/contact" className="group relative flex min-h-[260px] flex-col justify-end overflow-hidden rounded-[10px] bg-accent p-6 text-snow md:min-h-[440px] md:p-7">
+          <span className="absolute top-4 right-6 font-heading text-[110px] leading-none font-extrabold text-snow/40 md:text-[140px]" aria-hidden="true">03</span>
           <p className="text-[12px] font-bold tracking-[0.2em] uppercase">Made for you</p>
           <h3 className="mt-1.5 font-heading text-[28px] leading-tight font-bold">Custom cans</h3>
-          <p className="mt-1 text-[14px] text-white/90">Tell us what you need. We’ll make cans to your specification.</p>
+          <p className="mt-1 text-[14px] text-snow/90">Tell us what you need. We’ll make cans to your specification.</p>
           <span className="mt-3 inline-flex items-center gap-1.5 text-[14px] font-bold">Start yours<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
         </Link>
       </div>
@@ -151,7 +151,7 @@ export function SpecialDeals() {
             <Link href="/shop" className="group grid grid-cols-[112px_1fr] items-center gap-4 rounded-[10px] border border-accent/60 bg-white p-3 transition-shadow hover:shadow-[0_10px_30px_rgba(34,34,34,0.08)] md:grid-cols-1 md:p-4">
               <div className="relative aspect-square overflow-hidden rounded-md bg-surface md:aspect-[16/9]">
                 <Image src={d.img} alt="" fill sizes="(min-width:768px) 30vw, 112px" className="object-cover object-[30%_50%] transition-transform duration-500 group-hover:scale-105" />
-                <span className="absolute top-2 left-2 rounded-full bg-accent px-2.5 py-1 text-[11px] leading-none font-bold text-white">{d.tag}</span>
+                <span className="absolute top-2 left-2 rounded-full bg-accent px-2.5 py-1 text-[11px] leading-none font-bold text-snow">{d.tag}</span>
               </div>
               <div>
                 <h3 className="font-heading text-[22px] leading-tight font-bold text-heading md:text-[26px]">{d.title}</h3>
@@ -180,23 +180,23 @@ export function CustomOrder() {
   return (
     <section className="container-page py-10 md:py-20">
       <div className="grid overflow-hidden rounded-[10px] bg-accent lg:grid-cols-[0.43fr_0.57fr]">
-        <div className="order-2 p-7 text-white sm:p-10 lg:order-1 lg:p-16">
+        <div className="order-2 p-7 text-snow sm:p-10 lg:order-1 lg:p-16">
           <p className="text-[12px] font-bold tracking-[0.2em] uppercase">Custom cans</p>
           <h2 className="mt-3 font-heading text-[34px] leading-[1.05] font-bold md:text-[44px]">Create Your Own<br />Custom Can</h2>
-          <p className="mt-5 max-w-[440px] text-[15px] leading-7 text-white/90">
+          <p className="mt-5 max-w-[440px] text-[15px] leading-7 text-snow/90">
             We work with your artwork, colours and size requirements to produce cans that carry your brand.
           </p>
-          <ol className="mt-7 border-t border-white/25">
+          <ol className="mt-7 border-t border-snow/25">
             {WHY_CHOOSE.slice(0, 3).map((w, i) => (
-              <li key={w.title} className="flex items-center gap-4 border-b border-white/25 py-4 text-[16px] font-bold md:gap-6">
-                <span className="w-7 shrink-0 text-[13px] font-semibold text-white/80">0{i + 1}</span>{w.title}
+              <li key={w.title} className="flex items-center gap-4 border-b border-snow/25 py-4 text-[16px] font-bold md:gap-6">
+                <span className="w-7 shrink-0 text-[13px] font-semibold text-snow/80">0{i + 1}</span>{w.title}
               </li>
             ))}
           </ol>
           <Link href="/contact" className="btn btn-navy mt-8 w-full sm:w-auto">Start your custom order</Link>
         </div>
         <div className="relative order-1 aspect-[16/11] lg:order-2 lg:aspect-auto lg:min-h-[560px]">
-          <Image src={`${S}/raster/makeperfume.webp`} alt="Custom printed cans" fill sizes="(min-width:1024px) 57vw, 100vw" className="object-cover" />
+          <Image src="/images/machine/machine-studio.jpg" alt="The Canup can-sealing machine" fill sizes="(min-width:1024px) 57vw, 100vw" className="object-cover" />
           <figure className="absolute right-4 bottom-4 hidden max-w-[380px] bg-navy p-5 text-white sm:block md:right-8 md:bottom-8">
             <blockquote className="font-heading text-[20px] leading-snug font-bold italic md:text-[24px]">“Your product deserves the right can. We’re here to help you find it.”</blockquote>
             <figcaption className="mt-2 text-[11px] font-bold tracking-[0.2em] text-white/70 uppercase">The Canup team</figcaption>

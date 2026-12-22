@@ -146,7 +146,7 @@ export function CheckoutClient({ customer, addresses, area }: { customer: { name
     return (
       <section className="mx-auto flex w-[90%] flex-col items-center py-24 text-center">
         <h1 className="font-heading text-[32px] text-heading">Your cart is empty</h1>
-        <Link href="/shop" className="mt-8 rounded-none bg-accent px-10 py-3 text-white">Continue shopping</Link>
+        <Link href="/shop" className="mt-8 rounded-full bg-accent px-10 py-3 text-snow">Continue shopping</Link>
       </section>
     );
   }
@@ -158,7 +158,7 @@ export function CheckoutClient({ customer, addresses, area }: { customer: { name
           <div className="rounded-2xl bg-white p-6 shadow-sm">
             <h2 className="font-heading text-xl text-ink">Sign in</h2>
             <p className="mt-1 text-sm text-ink">Use saved addresses, track every order and keep a wishlist.</p>
-            <Link href="/login?next=/checkout" className="mt-5 inline-flex w-full items-center justify-center rounded-none bg-accent px-6 py-3 text-white">Sign in / Sign up</Link>
+            <Link href="/login?next=/checkout" className="mt-5 inline-flex w-full items-center justify-center rounded-full bg-accent px-6 py-3 text-snow">Sign in / Sign up</Link>
           </div>
           <div className="rounded-2xl bg-white p-6 shadow-sm">
             <h2 className="font-heading text-xl text-ink">Continue as guest</h2>
@@ -244,7 +244,7 @@ export function CheckoutClient({ customer, addresses, area }: { customer: { name
             </dl>
           )}
           {msg && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">{msg}</p>}
-          <button type="submit" disabled={busy || !ready || loading} className="w-full rounded-md bg-navy py-3 text-lg text-white transition hover:bg-navy disabled:cursor-not-allowed disabled:bg-gray-300">
+          <button type="submit" disabled={busy || !ready || loading} className="w-full rounded-full bg-navy py-3 text-lg text-white transition hover:bg-navy disabled:cursor-not-allowed disabled:bg-gray-300">
             {busy ? "Processing…" : quote?.ok ? `Pay ${inr(quote.total)}` : "Pay"}
           </button>
           <p className="text-center text-xs text-heading">Secure payment by Razorpay (UPI, cards, netbanking, wallets).</p>

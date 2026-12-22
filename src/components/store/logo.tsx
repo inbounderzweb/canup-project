@@ -10,7 +10,7 @@ import { LOGO_MARK, LOGO_WORD } from "@/lib/logo-paths";
 export function Logo({ className = "", onRed = false }: { className?: string; onRed?: boolean }) {
   return (
     <svg viewBox="0 0 336.1 78.98" role="img" aria-label="Canup" className={`block h-[1em] w-auto shrink-0 text-navy select-none ${className}`}>
-      <path className={onRed ? "fill-white" : "fill-accent"} d={LOGO_MARK} />
+      <path className={onRed ? "fill-snow" : "fill-accent"} d={LOGO_MARK} />
       <path fill="currentColor" fillRule="evenodd" d={LOGO_WORD} />
     </svg>
   );

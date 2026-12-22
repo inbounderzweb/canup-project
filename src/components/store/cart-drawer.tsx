@@ -26,7 +26,7 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
 
   return (
     <div className={`fixed inset-0 z-[100] flex ${open ? "" : "pointer-events-none"}`} aria-hidden={!open} inert={!open}>
-      <div onClick={onClose} className={`fixed inset-0 bg-navy/50 transition-opacity duration-300 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`} />
+      <div onClick={onClose} className={`fixed inset-0 bg-black/50 transition-opacity duration-300 ${open ? "opacity-100" : "pointer-events-none opacity-0"}`} />
       <div role="dialog" aria-modal="true" aria-label="Cart"
         className={`relative ml-auto flex h-[100dvh] w-full max-w-md transform flex-col overflow-hidden bg-white shadow-xl transition-transform duration-300 ${open ? "translate-x-0" : "translate-x-full"}`}>
         <div className="flex h-16 items-center justify-between border-b border-line px-5">
@@ -69,7 +69,7 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
                     {l.hint && <p className="text-xs text-heading">{l.offerLabel}: {l.hint}</p>}
                     {!l.inStock && <p className="text-sm font-semibold text-red-600">Out of stock</p>}
                     <div className="flex items-center gap-3">
-                      <div className="flex h-9 items-center border border-line">
+                      <div className="flex h-9 items-center rounded-full border border-line">
                         <button onClick={() => (l.qty > 1 ? setQty(l.variantId, l.qty - 1) : remove(l.variantId))} className="grid h-full w-9 place-items-center text-lg text-body hover:text-ink" aria-label={`Decrease ${l.name}`}>−</button>
                         <span className="min-w-8 text-center text-sm" aria-live="polite">{l.qty}</span>
                         <button onClick={() => setQty(l.variantId, l.qty + 1)} className="grid h-full w-9 place-items-center text-lg text-body hover:text-ink" aria-label={`Increase ${l.name}`}>+</button>
@@ -87,7 +87,7 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
             <div className="flex items-baseline justify-between text-ink"><span className="font-semibold">Subtotal</span><span className="text-[20px] font-bold">{money(subtotal)}</span></div>
             <p className="text-[13px] text-muted">Delivery charges are added at checkout.</p>
             <Link href="/checkout" onClick={onClose} aria-disabled={unavailable || !(view ?? []).length}
-              className={`btn w-full ${unavailable || !(view ?? []).length ? "pointer-events-none bg-line-strong text-white" : "btn-accent"}`}>
+              className={`btn w-full ${unavailable || !(view ?? []).length ? "pointer-events-none bg-line-strong text-snow" : "btn-accent"}`}>
               Checkout
             </Link>
             {unavailable && <p className="text-center text-xs text-muted">Remove out-of-stock items to continue.</p>}

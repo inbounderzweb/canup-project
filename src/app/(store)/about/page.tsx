@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Breadcrumb } from "@/components/store/breadcrumb";
-import { CustomOrder, SectionHeading, SpecialDeals, UspStrip, WHY_CHOOSE } from "@/components/store/home/sections";
+import { CustomOrder, SectionHeading, UspStrip, WHY_CHOOSE } from "@/components/store/home/sections";
 
 export const metadata: Metadata = {
   title: "About Us",
@@ -15,6 +15,12 @@ const MISSION = [
   { icon: `${S}/mission.svg`, title: "Our Mission", text: "To make quality cans easy to buy in bulk: clear wholesale pricing, low minimum order quantities and reliable supply for businesses of every size." },
   { icon: `${S}/vision.svg`, title: "Our Vision", text: "To become the most trusted can supplier for vendors and manufacturers by combining consistent quality, fair bulk pricing and dependable delivery." },
 ];
+// The range, with the photos and captions the homepage's packaging section uses (src/components/store/cinematic/packaging.tsx).
+const RANGE = [
+  { src: "/images/packaging/printed-paper-bowls.jpg", title: "Printed paper bowls", note: "Full-colour printed sidewalls" },
+  { src: "/images/packaging/transparent-container.jpg", title: "Transparent containers", note: "Clear containers, contents on show" },
+  { src: "/images/packaging/sealed-paper-bowl.jpg", title: "Sealed paper bowl", note: "Metal easy-open lid, sealed on our machine" },
+];
 
 export default function AboutPage() {
   return (
@@ -23,7 +29,7 @@ export default function AboutPage() {
 
       <section className="container-page grid items-center gap-10 py-14 md:py-20 lg:grid-cols-2 lg:gap-16">
         <div className="reveal relative aspect-[4/3] overflow-hidden rounded-[10px] bg-surface">
-          <Image src={`${S}/aboutBannerDesk.webp`} alt="Canup studio" fill preload sizes="(min-width:1024px) 50vw, 100vw" className="image-drift object-cover" />
+          <Image src="/images/packaging/sample-lineup.jpg" alt="Canup's sample range: printed cans, bowls and cups in several sizes" fill preload sizes="(min-width:1024px) 50vw, 100vw" className="image-drift object-cover" />
         </div>
         <div className="reveal">
           <p className="eyebrow">Who we are</p>
@@ -75,7 +81,22 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <SpecialDeals />
+      <section className="container-page py-10 md:py-20">
+        <SectionHeading eyebrow="What we make" title="Cans and containers, made to order" action={<Link href="/shop" className="link-underline">Shop all</Link>} />
+        <ul className="grid gap-4 sm:grid-cols-3 md:gap-5">
+          {RANGE.map((r) => (
+            <li key={r.src} className="reveal">
+              <Link href="/shop" className="group block">
+                <div className="relative aspect-[4/5] overflow-hidden rounded-[10px] bg-surface">
+                  <Image src={r.src} alt={r.title} fill sizes="(min-width:640px) 32vw, 100vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
+                </div>
+                <h3 className="mt-4 font-heading text-[22px] leading-tight font-bold text-heading">{r.title}</h3>
+                <p className="mt-1 text-[14px] text-body">{r.note}</p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
       <CustomOrder />
     </>
   );

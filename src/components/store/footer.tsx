@@ -23,7 +23,7 @@ export function Footer() {
               return (
                 <li key={s.label}>
                   <a href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label}
-                    className="grid h-10 w-10 place-items-center rounded-md bg-accent text-white transition-colors hover:bg-navy hover:text-white">
+                    className="grid h-10 w-10 place-items-center rounded-full bg-accent text-snow transition-colors hover:bg-navy hover:text-white">
                     <Icon className="h-[18px] w-[18px]" />
                   </a>
                 </li>

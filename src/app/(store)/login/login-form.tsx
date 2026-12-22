@@ -11,7 +11,7 @@ const stamp = (fn: (p: OtpState, f: FormData) => Promise<OtpState>) => async (p:
 const sendStep = stamp(sendLoginOtp), verifyStep = stamp(verifyLoginOtp), nameStep = stamp(completeLoginWithName);
 
 const input = "w-full rounded-lg border border-line bg-white px-4 py-3 text-ink outline-none focus:border-line-strong";
-const btn = "w-full rounded-none bg-accent px-6 py-3 text-white transition hover:bg-accent disabled:opacity-60";
+const btn = "w-full rounded-full bg-accent px-6 py-3 text-snow transition hover:bg-accent disabled:opacity-60";
 
 export function LoginForm({ next, google, initialError, mock, resendSeconds }: { next: string; google: boolean; initialError?: string; mock: boolean; resendSeconds: number }) {
   const [sendState, send, sending] = useActionState<Stamped, FormData>(sendStep, undefined);

@@ -17,7 +17,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-20 z-[80] flex flex-col items-center gap-2 px-4 lg:bottom-6">
         {items.map((t) => (
-          <div key={t.id} role={t.kind === "err" ? "alert" : "status"} className={`pointer-events-auto max-w-sm rounded-none px-4 py-3 text-sm shadow-lg ${t.kind === "ok" ? "bg-navy text-white" : "bg-red-600 text-white"}`}>{t.text}</div>
+          <div key={t.id} role={t.kind === "err" ? "alert" : "status"} className={`pointer-events-auto max-w-sm rounded-none px-4 py-3 text-sm shadow-lg ${t.kind === "ok" ? "bg-navy text-white" : "bg-red-600 text-snow"}`}>{t.text}</div>
         ))}
       </div>
     </Ctx.Provider>

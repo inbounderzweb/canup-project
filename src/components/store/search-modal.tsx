@@ -46,7 +46,7 @@ export function SearchModal({ open, onClose }: { open: boolean; onClose: () => v
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[120] flex items-start" role="dialog" aria-modal="true" aria-label="Search products">
-      <div className="fixed inset-0 bg-navy/50" onClick={close} />
+      <div className="fixed inset-0 bg-black/50" onClick={close} />
       <div className="relative w-full border-t-4 border-accent bg-white shadow-xl"><div className="container-page max-w-3xl py-5 md:py-8">
         <form
           onSubmit={(e) => {

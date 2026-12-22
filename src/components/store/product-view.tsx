@@ -75,7 +75,7 @@ export function ProductView({ product: p, initialVariantId }: { product: Product
             ) : (
               <div className="grid h-full w-full place-items-center text-sm text-muted">No image available</div>
             )}
-            {off > 0 && <span className="pointer-events-none absolute top-4 left-4 rounded-full bg-accent px-3 py-1.5 text-[13px] leading-none font-medium text-white">Save {off}%</span>}
+            {off > 0 && <span className="pointer-events-none absolute top-4 left-4 rounded-full bg-accent px-3 py-1.5 text-[13px] leading-none font-medium text-snow">Save {off}%</span>}
             {images.length > 1 && (
               <>
                 <button type="button" onClick={() => step(-1)} aria-label="Previous image" className="absolute top-1/2 left-3 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white text-ink shadow-md transition-colors hover:bg-accent md:opacity-0 md:group-hover:opacity-100 md:focus:opacity-100">
@@ -114,7 +114,7 @@ export function ProductView({ product: p, initialVariantId }: { product: Product
             <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="text-[30px] leading-none font-bold text-ink md:text-[34px]">{inr(unitSale * qty)}</span>
               {off > 0 && <span className="text-[18px] text-muted line-through">{inr(unitRegular * qty)}</span>}
-              {off > 0 && <span className="bg-accent px-2 py-1 text-[12px] leading-none font-bold text-white">-{off}%</span>}
+              {off > 0 && <span className="bg-accent px-2 py-1 text-[12px] leading-none font-bold text-snow">-{off}%</span>}
             </div>
           )}
           <p className="mt-2 text-[13px] text-muted">
@@ -124,7 +124,7 @@ export function ProductView({ product: p, initialVariantId }: { product: Product
           <ul className="mt-6 grid grid-cols-1 gap-2.5 border-y border-line py-5 sm:grid-cols-2">
             {FEATURES.map((f) => (
               <li key={f} className="flex items-center gap-2.5 text-[15px] text-body">
-                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-white"><CheckIcon className="h-3 w-3" strokeWidth={3} /></span>{f}
+                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-snow"><CheckIcon className="h-3 w-3" strokeWidth={3} /></span>{f}
               </li>
             ))}
           </ul>
@@ -137,7 +137,7 @@ export function ProductView({ product: p, initialVariantId }: { product: Product
                 const selected = v.id === variantId;
                 return (
                   <button key={v.id} type="button" role="radio" aria-checked={selected} onClick={() => selectVariant(v.id)}
-                    className={`relative min-w-0 border px-2 py-3 text-center sm:min-w-[92px] sm:px-4 text-[15px] transition-colors ${selected ? "border-navy bg-navy text-white" : "border-line bg-white text-ink hover:border-navy"} ${v.inStock ? "" : "text-muted line-through opacity-70"}`}>
+                    className={`relative min-w-0 rounded-full border px-2 py-3 text-center sm:min-w-[92px] sm:px-4 text-[15px] transition-colors ${selected ? "border-navy bg-navy text-white" : "border-line bg-white text-ink hover:border-navy"} ${v.inStock ? "" : "text-muted line-through opacity-70"}`}>
                     <span className="block font-semibold">{v.label}</span>
                     <span className={`block text-[12px] ${selected ? "text-white/75" : "text-muted"}`}>₹{rupees(v.salePrice).toLocaleString("en-IN")}{vOff > 0 ? ` · ${vOff}% off` : ""}</span>
                   </button>
@@ -153,7 +153,7 @@ export function ProductView({ product: p, initialVariantId }: { product: Product
           <div className="mt-4">
             <p className="mb-2 text-[15px] font-semibold text-ink">Quantity</p>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <div className="flex h-12 w-full items-center justify-between border border-line sm:w-[132px]">
+              <div className="flex h-12 w-full items-center justify-between rounded-full border border-line sm:w-[132px]">
                 <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} className="grid h-full w-11 place-items-center text-xl text-body hover:text-ink" aria-label="Decrease quantity">−</button>
                 <span className="min-w-8 text-center text-[16px] font-semibold" aria-live="polite">{qty}</span>
                 <button type="button" onClick={() => setQty((q) => Math.min(99, q + 1))} className="grid h-full w-11 place-items-center text-xl text-body hover:text-ink" aria-label="Increase quantity">+</button>
@@ -206,8 +206,8 @@ export function ProductView({ product: p, initialVariantId }: { product: Product
       </div>
 
       {fullscreen && current && (
-        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-navy/95 p-4" onClick={() => setFullscreen(false)} role="dialog" aria-modal="true" aria-label={`${p.name} image`}>
-          <button type="button" className="absolute top-4 right-4 grid h-11 w-11 place-items-center rounded-full bg-white/10 text-white" onClick={() => setFullscreen(false)} aria-label="Close image">
+        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/90 p-4" onClick={() => setFullscreen(false)} role="dialog" aria-modal="true" aria-label={`${p.name} image`}>
+          <button type="button" className="absolute top-4 right-4 grid h-11 w-11 place-items-center rounded-full bg-snow/10 text-snow" onClick={() => setFullscreen(false)} aria-label="Close image">
             <CloseIcon className="h-6 w-6" />
           </button>
           <Image src={current.url} alt={p.name} width={current.width} height={current.height} sizes="92vw" onClick={(e) => e.stopPropagation()}

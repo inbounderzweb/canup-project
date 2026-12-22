@@ -26,7 +26,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
       <section className="mx-auto flex w-[90%] max-w-lg flex-col items-center py-24 text-center">
         <h1 className="font-heading text-[30px] text-heading">Order not found</h1>
         <p className="mt-3 text-ink">This link is missing its secure key or has expired. Please use the link from your confirmation, or contact us at ikonixperfumer@gmail.com.</p>
-        <Link href="/shop" className="mt-8 rounded-none bg-accent px-10 py-3 text-white">Back to shop</Link>
+        <Link href="/shop" className="mt-8 rounded-full bg-accent px-10 py-3 text-snow">Back to shop</Link>
       </section>
     );
   }
@@ -58,7 +58,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
       </div>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         {paid && token && <a href={`/api/orders/${order.orderNumber}/invoice?t=${encodeURIComponent(token)}`} className="rounded-full border border-accent px-8 py-3 text-ink hover:bg-surface">Download order confirmation (PDF)</a>}
-        <Link href="/shop" className="rounded-none bg-accent px-10 py-3 text-white">Continue shopping</Link></div>
+        <Link href="/shop" className="rounded-full bg-accent px-10 py-3 text-snow">Continue shopping</Link></div>
     </div>
   );
 }

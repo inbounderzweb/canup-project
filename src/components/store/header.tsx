@@ -39,7 +39,7 @@ export function Header() {
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
   // The cinematic homepage puts a transparent header over its hero, hidden until the first scroll (hover or keyboard
   // focus still reveals it) so the opening frame is the machine alone. It is drawn in the homepage palette
-  // (.cine-chrome), so it follows the dark/light switch that only the homepage offers.
+  // (.cine-chrome). Every page shows the dark/light switch; other pages are re-coloured through .store-skin.
   const dark = pathname === "/";
   const iconBtn = `${iconBtnBase} ${dark ? "text-white hover:text-gold-soft" : "text-ink hover:text-accent"}`;
   const accentText = dark ? "text-gold-soft" : "text-accent";
@@ -50,12 +50,12 @@ export function Header() {
         ? `cine-chrome fixed inset-x-0 top-0 z-50 border-b transition-[background-color,border-color,opacity] duration-500 ${scrolled ? "border-white/10 bg-coal/90 backdrop-blur-md" : "border-transparent bg-transparent opacity-0 focus-within:opacity-100 hover:opacity-100"}`
         : `sticky top-0 z-50 bg-white transition-shadow duration-300 ${scrolled ? "shadow-[0_4px_20px_rgba(34,34,34,0.08)]" : "border-b border-line"}`}>
         <div className="container-page grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-4 lg:h-[88px] lg:grid-cols-[auto_1fr_auto]">
-          {/* Mobile: menu button, and on the homepage the theme switch beside it (the right side is full) */}
+          {/* Mobile: menu button, and the theme switch beside it (the right side is full) */}
           <div className="-ml-2 flex items-center lg:hidden">
             <button type="button" onClick={() => setDrawerOpen(true)} className={iconBtn} aria-label="Open menu" aria-expanded={drawerOpen}>
               <MenuIcon className="h-6 w-6" />
             </button>
-            {dark && <ThemeToggle className={iconBtn} />}
+            <ThemeToggle className={iconBtn} />
           </div>
 
           <Link href="/" aria-label="Canup home" className="justify-self-center lg:justify-self-start">
@@ -88,7 +88,7 @@ export function Header() {
           </nav>
 
           <div className="flex items-center justify-self-end gap-0.5 sm:gap-1.5">
-            {dark && <ThemeToggle className={`${iconBtn} hidden lg:grid`} />}
+            <ThemeToggle className={`${iconBtn} hidden lg:grid`} />
             <button type="button" onClick={() => setSearchOpen(true)} className={iconBtn} aria-label="Search products"><SearchIcon className="h-6 w-6" /></button>
             <Link href="/account" className={`${iconBtn} hidden sm:grid`} aria-label="My account"><UserIcon className="h-6 w-6" /></Link>
             <Link href="/account/wishlist" className={`${iconBtn} hidden sm:grid`} aria-label="Wishlist"><HeartIcon className="h-6 w-6" /></Link>
@@ -104,7 +104,7 @@ export function Header() {
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
       <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" aria-label="Chat with us on WhatsApp"
-        className="float-soft fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 grid h-12 w-12 place-items-center rounded-full bg-[#25D366] text-white shadow-lg transition-transform hover:scale-105 md:right-6 md:bottom-6 md:h-14 md:w-14">
+        className="float-soft fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 grid h-12 w-12 place-items-center rounded-full bg-[#25D366] text-snow shadow-lg transition-transform hover:scale-105 md:right-6 md:bottom-6 md:h-14 md:w-14">
         <WhatsAppIcon className="h-6 w-6 md:h-7 md:w-7" />
       </a>
     </>
@@ -124,7 +124,7 @@ function MobileDrawer({ open, onClose, isActive }: { open: boolean; onClose: () 
   const row = "flex w-full items-center justify-between border-b border-line py-4 text-[17px] font-medium";
   return (
     <div className={`fixed inset-0 z-[110] lg:hidden ${open ? "" : "pointer-events-none"}`} aria-hidden={!open} inert={!open}>
-      <div className={`absolute inset-0 bg-navy/50 transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`} onClick={onClose} />
+      <div className={`absolute inset-0 bg-black/50 transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`} onClick={onClose} />
       <aside role="dialog" aria-modal="true" aria-label="Menu"
         className={`absolute inset-y-0 left-0 flex w-[86%] max-w-[360px] flex-col bg-white shadow-2xl transition-transform duration-300 ease-out ${open ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="flex h-16 items-center justify-between border-b border-line px-5">
