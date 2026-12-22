@@ -1,0 +1,19 @@
+.env
+.env.*
+!.env.example
+node_modules
+.next
+.gstack
+.canup-cache
+
+# Product photos (~237 MB). They live in Cloudinary; the local copies are only the migration source.
+# Basic site images (public/canup/site, categories) stay tracked.
+public/canup/products/*
+!public/canup/products/.gitkeep
+
+# local-only OAuth secrets
+.secrets/
+
+# Legacy migration reports contain order/customer ids; keep local
+scripts/legacy-migration/reports/
+*.sql

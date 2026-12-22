@@ -1,0 +1,35 @@
+// Single source for storefront navigation, contact and store details (header, footer, home).
+
+export const SITE_ASSETS = "/canup/site";
+export const WHATSAPP_URL = "https://wa.me/919019951335";
+export const FREE_DELIVERY_ABOVE = "₹1,099";
+
+export const SHOP_LINKS = [
+  { label: "Best Sellers", href: "/shop?cat=featured" },
+  { label: "All Products", href: "/shop" },
+] as const;
+
+export const NAV = [
+  { label: "Home", href: "/" },
+  { label: "Shop", href: "/shop", children: SHOP_LINKS },
+  { label: "About us", href: "/about" },
+  { label: "Contact", href: "/contact" },
+] as const;
+
+export const SOCIAL = [
+  { label: "Instagram", href: "https://www.instagram.com/ikonix_perfumer/?hl=en", icon: "instagram" },
+  { label: "Facebook", href: "https://www.facebook.com/p/Ikonix-Perfumer-100091090007818/", icon: "facebook" },
+  { label: "WhatsApp", href: WHATSAPP_URL, icon: "whatsapp" },
+] as const;
+
+export const STORES = [
+  { name: "Kammanahalli", q: "IKONIX PERFUMER-Kammanahalli, MARIYAPPA CIRCLE, CMR Main Rd, HRBR Layout 3rd Block, HRBR Layout, Kalyan Nagar, Bengaluru, Karnataka 560043" },
+  { name: "Electronic City", q: "circle, opposite to Max, neeladri Nagar, electronic city, Karuna Nagar, Electronic City Phase I, Doddathoguru, Bengaluru, Karnataka 560100" },
+  { name: "Indiranagar", q: "198, Manjunatha Complex, Chinmaya Mission Hospital Rd, Indira Nagar II Stage, Hoysala Nagar, Indiranagar, Bengaluru, Karnataka 560038" },
+  { name: "Commercial Street", q: "74, Kamaraj Rd, Tasker Town, Sampangi Rama Nagar, Bengaluru, Karnataka 560042" },
+] as const;
+export const mapUrl = (q: string) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}`;
+
+const CATEGORY_LABELS: Record<string, string> = { mens: "Men’s", men: "Men’s", womens: "Women’s", women: "Women’s", unisex: "Unisex" };
+/** Display name for a category ("mens" → "Men’s"); falls back to capitalising the stored name. */
+export const categoryLabel = (name: string) => CATEGORY_LABELS[name.toLowerCase().replace(/[^a-z]/g, "")] ?? name.charAt(0).toUpperCase() + name.slice(1);

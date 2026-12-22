@@ -1,0 +1,359 @@
+@import "tailwindcss";
+
+/* Homepage light theme: html[data-theme="light"] (set by the navbar switch, remembered in localStorage).
+   light: styles an element only in that theme, e.g. light:opacity-0. */
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+
+/* Storefront design tokens from the Canup brand guidelines: Ruby Red #F63119, Thunder #222222, White.
+   Greys are neutral tints of Thunder. Token names are historical: "navy"/"coal" are Thunder, "gold" is Ruby Red.
+   Admin pages use their own tokens below and get their fonts from src/app/admin/layout.tsx. */
+@theme {
+  --font-sans: var(--font-brand-body), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-brand-heading), ui-sans-serif, sans-serif;
+
+  --color-accent: #f63119;
+  --color-accent-hover: #d4230d;
+  --color-accent-soft: #feeae7;
+  --color-navy: #222222;
+  --color-navy-800: #3a3a3a;
+  --color-heading: #222222;
+  --color-ink: #222222;
+  --color-body: #4a4a4a;
+  --color-muted: #6b6b6b;
+  --color-surface: #f5f5f5;
+  --color-line: #e4e4e4;
+  --color-line-strong: #c9c9c9;
+  --color-sale: #d4230d;
+
+  --container-page: 1440px;
+}
+
+body {
+  background-color: #fff;
+  color: var(--color-ink);
+}
+
+/* Shared storefront primitives */
+@utility container-page {
+  width: 100%;
+  max-width: var(--container-page);
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (width >= 48rem) { padding-inline: 1.5rem; }
+  @media (width >= 80rem) { padding-inline: 1rem; }
+}
+@utility no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+@utility eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+  &::before { content: ""; display: inline-block; width: 2em; height: 2px; margin-right: 0.8em; vertical-align: 0.3em; background: var(--color-accent); }
+}
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.75rem 1.75rem;
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: uppercase;
+  line-height: 1;
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s, translate 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  &:hover:not(:disabled) { translate: 0 -2px; }
+  &:active:not(:disabled) { translate: 0 0; }
+  &:disabled { cursor: not-allowed; opacity: 0.5; }
+}
+@utility btn-accent {
+  background-color: var(--color-accent);
+  color: #fff;
+  &:hover:not(:disabled) { background-color: var(--color-accent-hover); }
+}
+@utility btn-navy {
+  background-color: var(--color-navy);
+  color: #fff;
+  &:hover:not(:disabled) { background-color: var(--color-navy-800); }
+}
+@utility btn-outline {
+  border: 1px solid var(--color-navy);
+  color: var(--color-navy);
+  background: #fff;
+  &:hover:not(:disabled) { background-color: var(--color-navy); color: #fff; }
+}
+@utility link-underline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding-bottom: 0.375rem;
+  border-bottom: 2px solid var(--color-accent);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-navy);
+}
+
+/* Brand pattern (the outlined mark, tiled) behind an element's content. Strength: [--pattern-opacity:0.2] */
+@utility brand-pattern {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -72px 0 0 -123px; /* one spare tile, so the drift below loops without a seam */
+    z-index: -1;
+    pointer-events: none;
+    background: url("/canup/brand/pattern.svg");
+    opacity: var(--pattern-opacity, 0.24);
+    animation: patternDrift 40s linear infinite;
+  }
+}
+@utility brand-pattern-white {
+  &::before { background-image: url("/canup/brand/pattern-white.svg"); }
+}
+
+/* ── Small movements. All are off under prefers-reduced-motion (end of this block). ── */
+@keyframes patternDrift { to { transform: translate3d(122.814px, 71.622px, 0); } } /* exactly one tile */
+@keyframes softRise { from { opacity: 0; translate: 0 24px; } }
+@keyframes gentleFloat { to { translate: 0 -6px; } }
+/* Images move slowly by themselves. These use the translate/scale properties, not transform, so they add to
+   (never fight) the GSAP scroll motion on the same elements. */
+@keyframes bandRun { to { translate: -33.3333% 0; } } /* a row repeats its words three times: one third is a full loop */
+@keyframes imageDrift { from { scale: 1.02; translate: -0.6% 0.4%; } to { scale: 1.09; translate: 0.8% -0.8%; } }
+@keyframes imageFloat { from { translate: 0 6px; } to { translate: 0 -8px; } }
+@keyframes breathe { to { scale: 1.03; } }
+@keyframes badgePop { 40% { scale: 1.3; } }
+/* rise-in: once, on page load */
+@utility rise-in { animation: softRise 0.8s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+/* reveal: rises as it scrolls into view. Browsers without scroll-driven animation simply show it in place.
+   Don't put it inside an overflow-hidden/auto box: that box, not the page, would become its scroller. */
+@utility reveal {
+  @supports (animation-timeline: view()) {
+    animation: softRise ease-out both;
+    animation-timeline: view();
+    animation-range: entry 0px entry 110px;
+    &:nth-child(even) { animation-range: entry 20px entry 130px; }
+  }
+}
+@utility float-soft { animation: gentleFloat 2.4s ease-in-out infinite alternate; }
+/* image-drift: slow zoom and pan for a photo that fills an overflow-hidden frame. image-float: a cut-out product bobbing. */
+@utility image-drift { animation: imageDrift 9s ease-in-out infinite alternate; li:nth-child(even) & { animation-delay: -5s; } }
+@utility image-float { animation: imageFloat 3.6s ease-in-out infinite alternate; li:nth-child(even) & { animation-delay: -2s; } }
+@utility badge-pop { animation: badgePop 0.4s ease-out; }
+/* lift: a small rise on hover */
+@utility lift {
+  transition: translate 0.4s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s, border-color 0.2s, background-color 0.2s;
+  @media (hover: hover) { &:hover { translate: 0 -4px; box-shadow: 0 14px 30px rgb(34 34 34 / 0.08); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-pattern::before, .rise-in, .reveal, .float-soft, .badge-pop, .image-drift, .image-float { animation: none !important; }
+  .btn:hover:not(:disabled), .cine-btn:hover:not(:disabled), .lift:hover { translate: none; }
+}
+
+/* Product image swap on the product page */
+@keyframes imageSlideIn {
+  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.image-slide-in { animation: imageSlideIn 280ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .image-slide-in { animation: none; }
+  html:focus-within { scroll-behavior: auto; }
+}
+
+/* ── Admin theme tokens from the brand guidelines. Ruby Red ("brand") marks identity: logo, active nav, charts, sign-in.
+   Ordinary actions use Thunder ("accent"), so they never look like the red "danger" ones. (Light default; dark via data-theme; "system" follows the OS) ── */
+@theme inline {
+  --color-a-bg: var(--a-bg);
+  --color-a-surface: var(--a-surface);
+  --color-a-raised: var(--a-raised);
+  --color-a-border: var(--a-border);
+  --color-a-fg: var(--a-fg);
+  --color-a-muted: var(--a-muted);
+  --color-a-accent: var(--a-accent);
+  --color-a-accent-fg: var(--a-accent-fg);
+  --color-a-brand: #f63119;
+  --color-a-danger: var(--a-danger);
+  --color-a-ok: var(--a-ok);
+  --color-a-warn: var(--a-warn);
+}
+.admin-root {
+  --a-bg: #f5f5f5; --a-surface: #ffffff; --a-raised: #f7f7f7; --a-border: #e4e4e4;
+  --a-fg: #222222; --a-muted: #666666; --a-accent: #222222; --a-accent-fg: #ffffff;
+  --a-danger: #b42318; --a-ok: #067647; --a-warn: #b54708;
+  color-scheme: light;
+}
+.admin-root[data-theme="dark"] {
+  --a-bg: #1a1a1a; --a-surface: #222222; --a-raised: #2c2c2c; --a-border: #3d3d3d;
+  --a-fg: #f2f2f2; --a-muted: #a6a6a6; --a-accent: #ffffff; --a-accent-fg: #222222;
+  --a-danger: #f97066; --a-ok: #47cd89; --a-warn: #fdb022;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  .admin-root[data-theme="system"] {
+    --a-bg: #1a1a1a; --a-surface: #222222; --a-raised: #2c2c2c; --a-border: #3d3d3d;
+    --a-fg: #f2f2f2; --a-muted: #a6a6a6; --a-accent: #ffffff; --a-accent-fg: #222222;
+    --a-danger: #f97066; --a-ok: #47cd89; --a-warn: #fdb022;
+    color-scheme: dark;
+  }
+}
+
+/* ── Cinematic homepage (src/components/store/cinematic). Scoped to .cine so other storefront pages are unaffected. ── */
+@theme {
+  --color-coal: #222222;
+  --color-coal-900: #1b1b1b;
+  --color-coal-800: #2c2c2c;
+  --color-coal-700: #363636;
+  --color-silver: #d2d2d2;
+  --color-silver-dim: #a0a0a0;
+  --color-gold: #f63119;
+  --color-gold-soft: #f63119;
+  /* White that stays white in both themes: text on Ruby Red, on photos and on product wells. */
+  --color-snow: #ffffff;
+}
+.cine {
+  background: var(--color-coal);
+  color: #e8e8ea;
+  overflow-x: clip; /* parallax layers never create horizontal scroll */
+}
+/* Light theme: the same scene re-lit as a bright product studio. The palette is swapped where it is defined, so
+   every section (and the homepage header and footer, marked .cine-chrome) follows without per-element overrides:
+   "white" becomes ink, "coal" becomes studio grey, "silver" becomes graphite. Ruby Red stays; the soft red used
+   for small text deepens a step to keep its contrast on a light ground. Nothing else on the store changes. */
+[data-theme="light"] :is(.cine, .cine-chrome) {
+  --color-white: #15171a;
+  --color-coal: #eceef1;
+  --color-coal-900: #e4e7eb;
+  --color-coal-800: #dcdfe4;
+  --color-coal-700: #cfd3d9;
+  --color-silver: #3b4048;
+  --color-silver-dim: #6a707a;
+  --color-gold-soft: #d4230d;
+}
+[data-theme="light"] .cine { color: #2a2e34; }
+/* The light studio, painted in CSS so it matches the dark studio photos layer for layer: a warm key light where the
+   photo's lamp stands, a pale wall with a rail and panel seams, a horizon line and a soft, slightly glossy floor.
+   --horizon sets where the floor starts; --lamp-x / --lamp-y where the light sits. */
+@utility studio-light {
+  background:
+    radial-gradient(30% 40% at var(--lamp-x, 80%) var(--lamp-y, 16%), rgb(255 247 232 / 0.95), rgb(255 247 232 / 0) 70%),
+    radial-gradient(55% 22% at 50% var(--horizon, 74%), rgb(255 255 255 / 0.85), rgb(255 255 255 / 0) 75%),
+    linear-gradient(180deg, #f6f7f9 0%, #eceef1 calc(var(--horizon, 74%) - 1%), #d5d9df var(--horizon, 74%), #e6e9ed calc(var(--horizon, 74%) + 4%), #eef0f3 100%);
+  &::before { /* the wall only: a rail and three panel seams, stopping at the horizon */
+    content: ""; position: absolute; inset: 0 0 calc(100% - var(--horizon, 74%)) 0;
+    background:
+      linear-gradient(90deg, rgb(21 23 26 / 0.06), rgb(21 23 26 / 0.12) 70%, rgb(255 255 255 / 0.9)) 0 27% / 66% 2px no-repeat,
+      linear-gradient(90deg, transparent 17.5%, rgb(21 23 26 / 0.045) 17.6% 17.75%, transparent 17.85%, transparent 35.4%, rgb(21 23 26 / 0.04) 35.5% 35.62%, transparent 35.72%, transparent 66.5%, rgb(21 23 26 / 0.05) 66.6% 66.75%, transparent 66.85%);
+  }
+  &::after { /* floor sheen, as if the light were reflected */
+    content: ""; position: absolute; inset: var(--horizon, 74%) 0 0;
+    background: radial-gradient(16% 70% at var(--lamp-x, 80%) 40%, rgb(255 255 255 / 0.7), transparent 70%), radial-gradient(12% 60% at 30% 35%, rgb(255 255 255 / 0.45), transparent 70%);
+  }
+}
+.cine ::selection { background: var(--color-gold); color: #fff; }
+@utility cine-display {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+@utility cine-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--color-white);
+  &::before { content: ""; display: inline-block; width: 2em; height: 2px; margin-right: 1em; vertical-align: 0.3em; background: var(--color-gold); }
+}
+@utility cine-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 52px;
+  padding: 0 1.75rem;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transition: background-color 0.3s, color 0.3s, border-color 0.3s, translate 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  &:hover:not(:disabled) { translate: 0 -2px; }
+  &:active:not(:disabled) { translate: 0 0; }
+}
+@utility cine-btn-gold {
+  background: var(--color-gold);
+  color: #fff;
+  &:hover { background: var(--color-white); color: var(--color-coal); }
+}
+@utility cine-btn-ghost {
+  border: 1px solid color-mix(in srgb, var(--color-white) 28%, transparent);
+  color: var(--color-white);
+  &:hover { border-color: var(--color-gold); color: var(--color-gold-soft); }
+}
+/* Theme switch: the new theme opens as a circle from the switch (theme-toggle.tsx); the page itself does not fade. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* Without view transitions, colours ease instead of snapping. Set on <html> for the length of the switch only. */
+.theme-easing, .theme-easing *, .theme-easing *::before, .theme-easing *::after {
+  transition: background-color 0.5s ease, border-color 0.5s ease, color 0.5s ease, fill 0.5s ease !important; /* never opacity or transform: GSAP drives those */
+}
+/* Theme switch icon (theme-toggle.tsx). Dark: a crescent moon. Light: the bite slides away, the disc shrinks to a sun
+   and the rays turn out. One spring-like curve for every part, so the morph reads as a single motion. */
+.theme-toggle { --tt-ease: cubic-bezier(0.34, 1.4, 0.64, 1); }
+.theme-toggle svg { transition: rotate 0.7s var(--tt-ease); }
+.theme-toggle :is(.tt-disc, .tt-bite, .tt-rays) { transform-box: view-box; transform-origin: 12px 12px; transition: transform 0.6s var(--tt-ease), opacity 0.35s ease; }
+.theme-toggle .tt-rays { opacity: 0; transform: scale(0.4) rotate(-60deg); }
+.theme-toggle[data-mode="light"] svg { rotate: 90deg; }
+.theme-toggle[data-mode="light"] .tt-disc { transform: scale(0.6); }
+.theme-toggle[data-mode="light"] .tt-bite { transform: translate(10px, -10px); }
+.theme-toggle[data-mode="light"] .tt-rays { opacity: 1; transform: none; transition-delay: 0.08s; }
+@media (prefers-reduced-motion: reduce) { .theme-toggle :is(svg, .tt-disc, .tt-bite, .tt-rays) { transition-duration: 0.01s !important; } }
+/* Final call-to-action: the machine photo under a veil of the page colour, thinner in the middle. Light theme:
+   a heavier veil, so dark text stays readable over the dark machine. */
+.cta-veil { background: radial-gradient(70% 60% at 50% 50%, rgb(34 34 34 / 0.35), rgb(34 34 34 / 0.92) 80%); }
+[data-theme="light"] .cta-veil { background: radial-gradient(70% 60% at 50% 50%, rgb(236 238 241 / 0.72), rgb(236 238 241 / 0.96) 78%); }
+/* Lenis */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: clip; }
+@keyframes cueDrop { 0% { transform: translateY(-100%); } 60%, 100% { transform: translateY(200%); } }
+/* Assembly hero intro (load, before any scroll): the machine rises out of the dark, then the side headlines arrive.
+ * Two schedules, so the hero never depends on JavaScript to become visible:
+ *   - normal: hero.tsx sets data-ready once the images are decoded; the "...Go" animations then start from zero
+ *   - fallback: if the page script is late or never runs (slow phone, blocked dev origin), the plain animations
+ *     start on their own after ~2.4 s. hero.tsx skips data-ready once that fallback is under way.
+ * The "...Go" keyframes duplicate the plain ones: a new animation-name is what restarts the animation. */
+@keyframes asmIn { from { opacity: 0; transform: translateY(3%) scale(0.97); filter: brightness(0.4); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes asmInGo { from { opacity: 0; transform: translateY(3%) scale(0.97); filter: brightness(0.4); } to { opacity: 1; transform: none; filter: none; } }
+/* Phones: a short slide from the sides. Desktop: in from the screen edges, in front of the machine. */
+@keyframes sideInL { from { opacity: 0; transform: translateX(-48px); } to { opacity: 1; transform: none; } }
+@keyframes sideInLGo { from { opacity: 0; transform: translateX(-48px); } to { opacity: 1; transform: none; } }
+@keyframes sideInR { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: none; } }
+@keyframes sideInRGo { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: none; } }
+@media (min-width: 768px) {
+  @keyframes sideInL { from { opacity: 0; transform: translateX(-32vw) scale(1.12); } 25% { opacity: 1; } to { opacity: 1; transform: none; } }
+  @keyframes sideInLGo { from { opacity: 0; transform: translateX(-32vw) scale(1.12); } 25% { opacity: 1; } to { opacity: 1; transform: none; } }
+  @keyframes sideInR { from { opacity: 0; transform: translateX(32vw) scale(1.12); } 25% { opacity: 1; } to { opacity: 1; transform: none; } }
+  @keyframes sideInRGo { from { opacity: 0; transform: translateX(32vw) scale(1.12); } 25% { opacity: 1; } to { opacity: 1; transform: none; } }
+}
+@media (max-width: 1023.98px) and (prefers-reduced-motion: no-preference) {
+  .band-run { animation: bandRun 20s linear infinite; }
+  .band-run-back { animation-direction: reverse; }
+}
+/* Set by SmoothScroll. The machine's arrival (first animation) is never paused, only its breathing. */
+[data-offscreen]:is(.band-run, .image-drift, .image-float), .brand-pattern[data-offscreen]::before { animation-play-state: paused !important; }
+.asm-in[data-offscreen] { animation-play-state: running, paused !important; }
+/* "breathe" keeps the machine gently alive after it has arrived; it grows from the feet, so it stays on the floor. */
+.asm-in { transform-origin: 50% 97%; animation: asmIn 1.8s cubic-bezier(0.22, 1, 0.36, 1) 2.4s both, breathe 5s ease-in-out 4.2s infinite alternate; }
+.side-in-l { animation: sideInL 1.8s cubic-bezier(0.22, 1, 0.36, 1) 3.4s backwards; }
+.side-in-r { animation: sideInR 1.8s cubic-bezier(0.22, 1, 0.36, 1) 3.65s backwards; }
+[data-ready] .asm-in { animation-name: asmInGo, breathe; animation-delay: 0.2s, 2s; }
+[data-ready] .side-in-l { animation-name: sideInLGo; animation-delay: 1.5s; }
+[data-ready] .side-in-r { animation-name: sideInRGo; animation-delay: 1.75s; }
+@media (prefers-reduced-motion: reduce) { .asm-in, .side-in-l, .side-in-r { animation: none !important; } }
