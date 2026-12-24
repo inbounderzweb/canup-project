@@ -54,10 +54,10 @@ export default async function OtpActivityPage({ searchParams }: PageProps<"/admi
     <>
       <PageHeader title="OTP usage report" subtitle="Every mobile number that has tried to sign in with an OTP, and how many codes it has used. Open a number to see each OTP it used." actions={<Link href="/admin/reports" className={button("secondary")}>All reports</Link>} />
       <div className="mb-4 grid gap-3 sm:grid-cols-4">
-        <Card><div className="p-4"><p className="text-xs text-a-muted">Numbers that tried to log in</p><p className="text-2xl font-semibold">{numbers.toLocaleString("en-IN")}</p></div></Card>
-        <Card><div className="p-4"><p className="text-xs text-a-muted">OTPs requested today</p><p className="text-2xl font-semibold">{sentTodayN.toLocaleString("en-IN")}</p></div></Card>
-        <Card><div className="p-4"><p className="text-xs text-a-muted">Heavy use (≥{HEAVY_PER_DAY} today or ≥{HEAVY_TOTAL} total)</p><p className="text-2xl font-semibold">{heavyCount.toLocaleString("en-IN")}</p></div></Card>
-        <Card><div className="p-4"><p className="text-xs text-a-muted">Blocked numbers</p><p className="text-2xl font-semibold">{blockedCount.toLocaleString("en-IN")}</p></div></Card>
+        <Card><div className="p-4"><p className="text-xs text-a-muted">Numbers that tried to log in</p><p className="text-2xl font-semibold">{numbers.toLocaleString("en-US")}</p></div></Card>
+        <Card><div className="p-4"><p className="text-xs text-a-muted">OTPs requested today</p><p className="text-2xl font-semibold">{sentTodayN.toLocaleString("en-US")}</p></div></Card>
+        <Card><div className="p-4"><p className="text-xs text-a-muted">Heavy use (≥{HEAVY_PER_DAY} today or ≥{HEAVY_TOTAL} total)</p><p className="text-2xl font-semibold">{heavyCount.toLocaleString("en-US")}</p></div></Card>
+        <Card><div className="p-4"><p className="text-xs text-a-muted">Blocked numbers</p><p className="text-2xl font-semibold">{blockedCount.toLocaleString("en-US")}</p></div></Card>
       </div>
       <nav className="mb-3 flex flex-wrap gap-2" aria-label="Filter">
         {tabs.map(([key, label, n]) => <Link key={key} href={url({ view: key, page: undefined })} className={button(view === key ? "primary" : "secondary", "!py-1")}>{label} ({n})</Link>)}

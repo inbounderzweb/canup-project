@@ -101,9 +101,9 @@ export function tierProblems(tiers: Tier[], opts: { moq?: number; basePrice?: nu
 export type QtyRules = { moq: number; max?: number | null; increment: number };
 export function qtyProblem(qty: number, r: QtyRules): string | null {
   if (!Number.isInteger(qty) || qty < 1) return "Enter a valid quantity.";
-  if (qty < r.moq) return `Minimum order is ${r.moq.toLocaleString("en-IN")}.`;
-  if (r.max && qty > r.max) return `Maximum per order is ${r.max.toLocaleString("en-IN")}.`;
-  if (r.increment > 1 && (qty - r.moq) % r.increment !== 0 && qty % r.increment !== 0) return `Order in multiples of ${r.increment.toLocaleString("en-IN")}.`;
+  if (qty < r.moq) return `Minimum order is ${r.moq.toLocaleString("en-US")}.`;
+  if (r.max && qty > r.max) return `Maximum per order is ${r.max.toLocaleString("en-US")}.`;
+  if (r.increment > 1 && (qty - r.moq) % r.increment !== 0 && qty % r.increment !== 0) return `Order in multiples of ${r.increment.toLocaleString("en-US")}.`;
   return null;
 }
 

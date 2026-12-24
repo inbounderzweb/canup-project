@@ -8,7 +8,7 @@ import { blankB2B, blankVariant, type ProductFormData } from "@/server/admin/pro
 export const metadata: Metadata = { title: "New product" };
 
 const blank: ProductFormData = {
-  name: "", slug: "", subtitle: "", status: "DRAFT", productCode: "", canType: "", brandName: "", categoryIds: [], description: "", shortDescription: "",
+  name: "", slug: "", subtitle: "", status: "DRAFT", productCode: "", canType: "", brandName: "", categoryIds: [], description: "", shortDescription: "", videoUrl: "",
   specs: {}, customFields: [], tags: [], applications: [], b2b: blankB2B(), seo: { title: "", description: "", keywords: [] },
   variants: [blankVariant()], images: [], reviewIssues: [], legacy: false,
 };

@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { youtubeId } from "@/lib/youtube";
 import { CAN_TYPE_VALUES, GST_RATES, PACKAGING_TYPES, PRINT_METHODS, SPEC_KEYS, UNITS } from "@/server/catalogue/can-config";
 
 const oid = z.string().regex(/^[a-f0-9]{24}$/, "Invalid id");
-const rupees = z.coerce.number().min(0).max(10_000_000)
+const dollars = z.coerce.number().min(0).max(10_000_000)
   .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, "At most 2 decimal places");
 const tagList = z.array(z.string().trim().min(1).max(60)).max(30);
 
@@ -14,7 +15,7 @@ const text = (n: number) => z.string().trim().max(n).default("");
 export const tierInput = z.object({
   minQty: qty,
   maxQty: z.coerce.number().int().min(1).max(100_000_000).nullable().default(null),
-  price: rupees, // rupees in the form, converted to paise by the service
+  price: dollars, // dollars in the form, converted to cents by the service
 });
 
 /** Specification values: strings for enums, numbers for measurements, {value,unit} for capacity. Unknown keys are rejected. */
@@ -52,8 +53,8 @@ export const variantInput = z.object({
   sku: z.string().trim().min(3).max(60).regex(/^[A-Za-z0-9._-]+$/, "Letters, digits, . _ - only"),
   label: z.string().trim().min(1).max(30),
   sizeValue: z.coerce.number().positive().max(100000).optional(),
-  regularPrice: rupees,
-  salePrice: rupees,
+  regularPrice: dollars,
+  salePrice: dollars,
   priceTiers: z.array(tierInput).max(10).default([]),
   attributes: specsInput.optional(),
   isActive: z.boolean(),
@@ -85,6 +86,7 @@ export const productInput = z.object({
   categoryIds: z.array(oid).max(10),
   description: z.string().trim().max(10_000).default(""),
   shortDescription: z.string().trim().max(500).default(""),
+  videoUrl: z.string().trim().max(300).default("").refine((v) => !v || youtubeId(v) !== null, "Paste a YouTube link, e.g. https://www.youtube.com/watch?v=… or https://youtu.be/…"),
   notes: z.object({ top: tagList, middle: tagList, base: tagList }).optional(),
   seo: z.object({ title: z.string().trim().max(70).default(""), description: z.string().trim().max(200).default(""), keywords: tagList.default([]) }).default({ title: "", description: "", keywords: [] }),
   variants: z.array(variantInput).min(1, "Add at least one size").max(20),

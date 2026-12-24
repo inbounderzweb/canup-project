@@ -141,6 +141,28 @@ body {
   &::before { background-image: url("/canup/brand/pattern-white.svg"); }
 }
 
+/* The floating WhatsApp button rides above the product page's mobile buy bar while it is shown. */
+.wa-float { transition: bottom 0.3s ease, scale 0.2s; }
+body:has(.buy-bar[data-show]) .wa-float { bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+@media (width >= 64rem) { body:has(.buy-bar[data-show]) .wa-float { bottom: 1.5rem; } }
+
+/* Product stage: the backdrop behind product cut-outs (cards, product page, cart). A soft key light, a floor shadow
+   for the product to stand on, and the Canup mark behind it (ProductStage in product-stage.tsx). */
+@utility product-stage {
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(75% 60% at 50% 40%, #ffffff 0%, var(--color-surface) 78%);
+  &::after { /* floor shadow, drawn under the image */
+    content: ""; position: absolute; z-index: -1; left: 22%; right: 22%; bottom: 7%; height: 7%;
+    border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / 0.22), transparent); pointer-events: none;
+  }
+}
+/* The homepage (.cine) is dark unless the light theme is on; the stage follows it the same way. */
+[data-theme="dark"] .cine .product-stage, [data-theme="dark"] .store-skin .product-stage { background: radial-gradient(75% 60% at 50% 40%, #3a3a3a 0%, #222222 60%, #1b1b1b 100%); }
+.product-stage-mark { opacity: 0.1; }
+[data-theme="dark"] :is(.cine, .store-skin) .product-stage-mark { opacity: 0.22; }
+[data-theme="dark"] :is(.cine, .store-skin) .product-stage::after { background: radial-gradient(closest-side, rgb(0 0 0 / 0.55), transparent); }
+
 /* ── Small movements. All are off under prefers-reduced-motion (end of this block). ── */
 @keyframes patternDrift { to { transform: translate3d(122.814px, 71.622px, 0); } } /* exactly one tile */
 @keyframes softRise { from { opacity: 0; translate: 0 24px; } }

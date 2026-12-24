@@ -6,7 +6,7 @@ import Image from "@/components/store/store-image";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { ProductCardDTO } from "@/lib/catalogue-types";
-import { rupees } from "@/lib/catalogue-types";
+import { formatMoney } from "@/lib/currency";
 
 function highlight(text: string, q: string) {
   if (!q) return text;
@@ -86,7 +86,7 @@ export function SearchModal({ open, onClose }: { open: boolean; onClose: () => v
               {p.image && <Image src={(p.variant?.image ?? p.image).url} alt={p.name} width={48} height={48} className="h-14 w-14 shrink-0 rounded-md bg-surface object-cover" />}
               <div className="flex-1 overflow-hidden">
                 <p className="line-clamp-1 font-heading text-[17px] leading-tight font-bold text-heading">{highlight(p.name, q)}</p>
-                <p className="line-clamp-1 text-[13px] text-muted">{p.categoryName ? `${categoryLabel(p.categoryName)} · ` : ""}₹{p.variant ? rupees(p.variant.salePrice).toLocaleString("en-IN") : "—"}</p>
+                <p className="line-clamp-1 text-[13px] text-muted">{p.categoryName ? `${categoryLabel(p.categoryName)} · ` : ""}{p.variant ? formatMoney(p.variant.salePrice) : "—"}</p>
               </div>
             </button>
           ))}

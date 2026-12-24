@@ -14,7 +14,7 @@ import { saveProductRecord } from "./product-service";
  * scripts/bulk-upload-products CLI.
  *
  * Rules (identical to the original importer, scripts/canup/import-catalogue.ts): nothing is guessed; legacy
- * rupees → paise; a size with a missing or sale-above-MRP price is kept but switched off; a product with any
+ * dollars → cents; a size with a missing or sale-above-MRP price is kept but switched off; a product with any
  * data issue is created as DRAFT with `reviewIssues`; legacy "best sellers" becomes collection membership.
  * Existing products (same legacy id, slug, SKU or legacy size id) are reported and never overwritten.
  */
@@ -85,7 +85,7 @@ export function planProduct(x: SourceProduct): ProductPlan {
     const regular = v.regularPrice ?? null;
     const sale = v.salePrice ?? null;
     if (regular == null || sale == null) vIssues.push("Price missing in legacy data.");
-    else if (sale > regular) vIssues.push(`Legacy sale price ₹${sale} is higher than MRP ₹${regular}.`);
+    else if (sale > regular) vIssues.push(`Legacy sale price $${sale} is higher than MRP $${regular}.`);
     if (v.sizeValue != null && !STANDARD_SIZES.has(v.sizeValue)) vIssues.push(`Unusual size "${v.size}" (all other variants use 30/50/100 ml); confirm the bottle size.`);
     issues.push(...vIssues.map((m) => `Variant ${v.size} ml (vid ${v.id}): ${m}`));
     const priceInvalid = regular == null || sale == null || sale > regular;

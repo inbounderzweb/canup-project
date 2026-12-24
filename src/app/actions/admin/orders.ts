@@ -14,6 +14,7 @@ import { RazorpayError, refundRazorpayPayment } from "@/server/commerce/razorpay
 import { INDIA_POST, checkConsignment, isIndiaPostCarrier } from "@/lib/shipment-tracking";
 import { getConfig } from "@/server/shipping/india-post/config";
 import { enrolmentFields, syncEnrolment } from "@/server/shipping/tracking/shipments";
+import { formatMoneyExact } from "@/lib/currency";
 
 export type OrderResult = { ok: true; message?: string } | { ok: false; error: string };
 
@@ -195,11 +196,11 @@ export async function refundOrder(raw: unknown): Promise<OrderResult> {
       const full = refunded + amount >= pay.amount;
       await Refund.updateOne({ _id: row._id }, { providerRefundId: rf.id, status: rf.status === "processed" ? "PROCESSED" : "PENDING", ...(rf.status === "processed" ? { processedAt: new Date() } : {}) });
       await Payment.updateOne({ _id: pay._id }, { status: full ? "REFUNDED" : "PARTIALLY_REFUNDED" });
-      await Order.updateOne({ _id: o._id }, { paymentStatus: full ? "REFUNDED" : "PARTIALLY_REFUNDED", ...(full && o.status !== "CANCELLED" ? { status: "REFUNDED" } : {}), $push: { statusHistory: { from: o.status, to: full && o.status !== "CANCELLED" ? "REFUNDED" : o.status, note: `Refund of ₹${(amount / 100).toFixed(2)}: ${p.data.reason}`, actorType: "ADMIN", actorUserId: admin.id } } });
+      await Order.updateOne({ _id: o._id }, { paymentStatus: full ? "REFUNDED" : "PARTIALLY_REFUNDED", ...(full && o.status !== "CANCELLED" ? { status: "REFUNDED" } : {}), $push: { statusHistory: { from: o.status, to: full && o.status !== "CANCELLED" ? "REFUNDED" : o.status, note: `Refund of ${formatMoneyExact(amount)}: ${p.data.reason}`, actorType: "ADMIN", actorUserId: admin.id } } });
       await audit(admin, "order.refund", "Order", p.data.orderNumber, { after: { amount, razorpayRefund: rf.id } });
       if (full) queueOrderNotification(o._id, "REFUNDED", o.status);
       revalidatePath("/admin/orders");
-      return { ok: true, message: `Refund of ₹${(amount / 100).toFixed(2)} initiated.` };
+      return { ok: true, message: `Refund of ${formatMoneyExact(amount)} initiated.` };
     } catch (e) {
       await Refund.updateOne({ _id: row._id }, { status: "FAILED" });
       return { ok: false, error: e instanceof RazorpayError ? `Razorpay: ${e.message}` : "The refund could not be processed." };

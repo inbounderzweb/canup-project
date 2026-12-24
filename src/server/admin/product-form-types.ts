@@ -15,7 +15,7 @@ export type B2BForm = {
 };
 export type ProductFormData = {
   id?: string; name: string; slug: string; subtitle: string; status: "DRAFT" | "ACTIVE" | "ARCHIVED";
-  productCode: string; canType: CanType | ""; brandName: string; categoryIds: string[]; description: string; shortDescription: string;
+  productCode: string; canType: CanType | ""; brandName: string; categoryIds: string[]; description: string; shortDescription: string; videoUrl: string;
   specs: Partial<Record<SpecKey, SpecValue>>; customFields: { label: string; value: string }[]; tags: string[]; applications: string[]; b2b: B2BForm;
   seo: { title: string; description: string; keywords: string[] };
   variants: VariantForm[];

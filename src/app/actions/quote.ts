@@ -68,7 +68,7 @@ export async function requestBulkQuote(raw: unknown): Promise<QuoteResult> {
 
   const rows: [string, string][] = [
     ["Product", product],
-    ["Quantity", v.quantity.toLocaleString("en-IN")],
+    ["Quantity", v.quantity.toLocaleString("en-US")],
     ["Packaging", v.packaging ? PACKAGING_LABEL[v.packaging] : "Not specified"],
     ["Company", v.company],
     ["Contact", v.name],
@@ -82,7 +82,7 @@ export async function requestBulkQuote(raw: unknown): Promise<QuoteResult> {
   const html = `<div style="font-family:Arial,sans-serif;color:#121212;font-size:14px;line-height:1.5"><h2 style="font-weight:normal">New bulk quotation request</h2><table>${rows.map(row).join("")}</table>${v.message ? `<p style="margin-top:16px;white-space:pre-wrap;border-left:3px solid #e5e2dc;padding-left:12px">${esc(v.message)}</p>` : ""}<p style="color:#6b7079;font-size:12px">Reply to this email to answer ${esc(v.name)} directly.</p></div>`;
 
   try {
-    await sendEmail({ to, replyTo: v.email, subject: `Canup Bulk Quote: ${v.company} · ${v.quantity.toLocaleString("en-IN")} × ${product}`, html, text });
+    await sendEmail({ to, replyTo: v.email, subject: `Canup Bulk Quote: ${v.company} · ${v.quantity.toLocaleString("en-US")} × ${product}`, html, text });
     return { ok: true };
   } catch (e) {
     console.error("quote email", e instanceof EmailError ? e.message : e);

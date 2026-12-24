@@ -46,7 +46,7 @@ function Method({ initial, canWrite, isNew = false }: { initial: MethodRow; canW
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-a-border bg-a-surface p-4">
         {isNew ? <span className="text-sm text-a-muted">Add another delivery method</span> : (
           <div className="min-w-0"><p className="font-medium">{m.name} <span className="ml-1 font-mono text-xs text-a-muted">{m.code}</span></p>
-            <p className="text-sm text-a-muted">₹{m.charge}{m.freeAbove !== "" ? ` · free above ₹${m.freeAbove}` : ""}{m.minDays !== "" ? ` · ${m.minDays}–${m.maxDays === "" ? m.minDays : m.maxDays} days` : ""}</p></div>
+            <p className="text-sm text-a-muted">${m.charge}{m.freeAbove !== "" ? ` · free above $${m.freeAbove}` : ""}{m.minDays !== "" ? ` · ${m.minDays}–${m.maxDays === "" ? m.minDays : m.maxDays} days` : ""}</p></div>
         )}
         <div className="flex items-center gap-2">{!isNew && <Badge tone={m.status === "ACTIVE" ? "ok" : "neutral"}>{m.status.toLowerCase()}</Badge>}{canWrite && <button className={button(isNew ? "primary" : "secondary")} onClick={() => setOpen(true)}>{isNew ? "Add method" : "Edit"}</button>}</div>
       </div>
@@ -59,8 +59,8 @@ function Method({ initial, canWrite, isNew = false }: { initial: MethodRow; canW
         <fieldset disabled={pending || !canWrite} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Name" error={fe.name}><input className={inputCls} value={m.name} maxLength={80} onChange={(e) => set("name", e.target.value)} placeholder="Standard delivery" /></Field>
           <Field label="Code" error={fe.code} hint="Unique, e.g. STANDARD"><input className={inputCls} value={m.code} maxLength={30} onChange={(e) => set("code", e.target.value.toUpperCase())} /></Field>
-          <Field label="Charge (₹)" error={fe.charge}><input type="number" min={0} step="0.01" className={inputCls} value={m.charge} onChange={(e) => set("charge", Number(e.target.value))} /></Field>
-          <Field label="Free above subtotal (₹)" error={fe.freeAboveSubtotal} hint="Leave empty for no free threshold"><input type="number" min={0} step="0.01" className={inputCls} value={m.freeAbove} onChange={(e) => set("freeAbove", n(e.target.value))} /></Field>
+          <Field label="Charge ($)" error={fe.charge}><input type="number" min={0} step="0.01" className={inputCls} value={m.charge} onChange={(e) => set("charge", Number(e.target.value))} /></Field>
+          <Field label="Free above subtotal ($)" error={fe.freeAboveSubtotal} hint="Leave empty for no free threshold"><input type="number" min={0} step="0.01" className={inputCls} value={m.freeAbove} onChange={(e) => set("freeAbove", n(e.target.value))} /></Field>
           <Field label="Min days"><input type="number" min={0} className={inputCls} value={m.minDays} onChange={(e) => set("minDays", n(e.target.value))} /></Field>
           <Field label="Max days" error={fe.maxDays}><input type="number" min={0} className={inputCls} value={m.maxDays} onChange={(e) => set("maxDays", n(e.target.value))} /></Field>
           <Field label="Status"><select className={inputCls} value={m.status} onChange={(e) => set("status", e.target.value as MethodRow["status"])}><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option></select></Field>

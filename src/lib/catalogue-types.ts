@@ -1,4 +1,4 @@
-// Plain, serialisable catalogue shapes shared by Server and Client Components. Money is integer paise.
+// Plain, serialisable catalogue shapes shared by Server and Client Components. Money is integer minor units (cents; see src/lib/currency.ts).
 
 export type ImageDTO = { url: string; width: number; height: number; alt: string };
 
@@ -33,11 +33,12 @@ export type ProductDetailDTO = ProductCardDTO & {
   variants: VariantDTO[];
   seoTitle: string | null;
   seoDescription: string | null;
+  /** YouTube video id for the "see it in action" block (video + QR code), or null. */
+  videoId: string | null;
 };
 
 export type CategoryDTO = { id: string; slug: string; name: string };
 
-export const rupees = (paise: number) => Math.round(paise / 100);
 export const discountPercent = (regular: number, sale: number) =>
   regular > 0 && sale < regular ? Math.round(((regular - sale) / regular) * 100) : 0;
 

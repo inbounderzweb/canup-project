@@ -5,9 +5,10 @@ import StoreImage from "@/components/store/store-image";
 import { requireCustomerPage } from "@/server/auth/customer-session";
 import { getOrder } from "@/server/customer/orders";
 import { Card, StatusBadge, btnGhost } from "@/components/account/ui";
-import { fmtDate, inr } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 import { OrderTracker } from "@/components/account/order-tracker";
 import { ReorderButton } from "@/components/account/reorder-button";
+import { formatMoney } from "@/lib/currency";
 
 export const metadata: Metadata = { title: "Order details", robots: { index: false } };
 
@@ -30,8 +31,8 @@ export default async function OrderDetail({ params }: PageProps<"/account/orders
           {o.items.map((i, n) => (
             <li key={`${i.variantId}-${n}`} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
               <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-surface">{i.image && <StoreImage src={i.image} alt={i.name} fill sizes="64px" className="object-cover" />}</div>
-              <div className="min-w-0 flex-1 text-sm text-ink"><p className="font-semibold">{i.name}</p><p className="text-body">{i.variant} · Qty {i.qty}{i.free ? ` + ${i.free} free` : ""} × {inr(i.unit)}</p></div>
-              <p className="font-semibold text-ink">{inr(i.total)}</p>
+              <div className="min-w-0 flex-1 text-sm text-ink"><p className="font-semibold">{i.name}</p><p className="text-body">{i.variant} · Qty {i.qty}{i.free ? ` + ${i.free} free` : ""} × {formatMoney(i.unit)}</p></div>
+              <p className="font-semibold text-ink">{formatMoney(i.total)}</p>
             </li>
           ))}
         </ul>
@@ -39,12 +40,12 @@ export default async function OrderDetail({ params }: PageProps<"/account/orders
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Payment summary">
           <dl className="space-y-1.5 text-sm text-ink">
-            <Row l="Subtotal" v={inr(o.subtotal)} />
-            {o.discount > 0 && <Row l={`Discount${o.coupon ? ` (${o.coupon})` : ""}`} v={`− ${inr(o.discount)}`} />}
-            <Row l={`Shipping (${o.shippingMethod})`} v={o.shipping ? inr(o.shipping) : "Free"} />
-            {o.packing > 0 && <Row l="Packing" v={inr(o.packing)} />}
-            {o.tax > 0 && <Row l="Tax" v={inr(o.tax)} />}
-            <Row l={paid ? "Total paid" : "Total"} v={inr(o.total)} bold />
+            <Row l="Subtotal" v={formatMoney(o.subtotal)} />
+            {o.discount > 0 && <Row l={`Discount${o.coupon ? ` (${o.coupon})` : ""}`} v={`− ${formatMoney(o.discount)}`} />}
+            <Row l={`Shipping (${o.shippingMethod})`} v={o.shipping ? formatMoney(o.shipping) : "Free"} />
+            {o.packing > 0 && <Row l="Packing" v={formatMoney(o.packing)} />}
+            {o.tax > 0 && <Row l="Tax" v={formatMoney(o.tax)} />}
+            <Row l={paid ? "Total paid" : "Total"} v={formatMoney(o.total)} bold />
           </dl>
           <dl className="mt-4 space-y-1.5 border-t border-line pt-3 text-sm text-ink">
             <Row l="Payment status" v={o.payment.status.replace(/_/g, " ").toLowerCase()} />

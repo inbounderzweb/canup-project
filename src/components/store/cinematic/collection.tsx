@@ -1,17 +1,17 @@
 import Link from "next/link";
 import Image from "@/components/store/store-image";
 import { categoryLabel } from "@/components/store/site-config";
-import { rupees, type HomeProductDTO } from "@/lib/catalogue-types";
+import type { HomeProductDTO } from "@/lib/catalogue-types";
 import { CollectionMotion, QuoteLink } from "./collection-client";
-
-const inr = (paise: number) => `₹${rupees(paise).toLocaleString("en-IN")}`;
+import { formatMoney } from "@/lib/currency";
+import { StageMark } from "@/components/store/product-stage";
 
 function Price({ p }: { p: HomeProductDTO }) {
   const v = p.variant;
   if (p.quoteOnly || !v || v.salePrice <= 0) return <span className="text-gold-soft">Price on quotation</span>;
   return (
     <span>
-      <span className="font-semibold text-white">{inr(v.salePrice)}</span>
+      <span className="font-semibold text-white">{formatMoney(v.salePrice)}</span>
       <span className="text-silver-dim"> / {(p.unitLabel ?? "piece").toLowerCase()}</span>
     </span>
   );
@@ -43,19 +43,24 @@ export function Collection({ products }: { products: HomeProductDTO[] }) {
               {products.map((p, i) => {
                 const href = `/products/${p.slug}${p.variant ? `?variant=${p.variant.id}` : ""}`;
                 const category = p.canTypeLabel ?? (p.categoryName ? categoryLabel(p.categoryName) : null);
+                // Phones only: every second card flips to text-first with a slightly larger image below (zig-zag).
+                const flip = i % 2 === 1;
                 return (
                   <li key={p.id} data-card data-fx="slide" className={i % 4 === 1 || i % 4 === 3 ? "xl:translate-y-10" : ""}>
-                    <article className="group">
-                      <Link href={href} className="relative block aspect-[4/5] overflow-hidden bg-snow" aria-label={p.name}>
+                    <article className="group flex flex-col">
+                      <Link href={href} aria-label={p.name}
+                        className={`product-stage block overflow-hidden sm:order-none sm:mt-0 sm:aspect-[4/5] ${flip ? "order-2 mt-6 aspect-[3/4]" : "aspect-[4/5]"}`}>
+                        <StageMark />
                         {p.image ? (
                           <Image data-parallax src={p.image.url} alt={p.image.alt || p.name} fill sizes="(min-width: 1280px) 24vw, (min-width: 1024px) 31vw, (min-width: 640px) 48vw, 92vw"
-                            className="image-float scale-110 object-contain p-6 transition-transform duration-700 ease-out group-hover:scale-[1.16]" />
+                            className="image-float object-contain px-[9%] pt-[8%] pb-[11%] drop-shadow-[0_10px_18px_rgb(0_0_0/0.25)] transition-transform duration-700 ease-out group-hover:scale-[1.05]" />
                         ) : (
                           <span className="absolute inset-0 grid place-items-center font-heading text-[18px] tracking-widest text-navy/40 uppercase">Image coming soon</span>
                         )}
                         {!p.inStock && !p.quoteOnly && <span className="absolute top-3 left-3 bg-coal px-2 py-1 text-[11px] tracking-wider text-white uppercase">Made to order</span>}
                       </Link>
-                      <div className="mt-5 flex items-baseline justify-between gap-4">
+                      <div className={`sm:order-none sm:mt-5 ${flip ? "order-1" : "mt-5"}`}>
+                      <div className="flex items-baseline justify-between gap-4">
                         {category && <p className="text-[11px] tracking-[0.24em] text-gold uppercase">{category}</p>}
                         {p.sizeLabel && <p className="text-[12px] text-silver-dim">{p.sizeLabel}</p>}
                       </div>
@@ -63,10 +68,11 @@ export function Collection({ products }: { products: HomeProductDTO[] }) {
                         <Link href={href} className="transition-colors hover:text-gold-soft">{p.name}</Link>
                       </h3>
                       <p className="mt-2 text-[14px]"><Price p={p} /></p>
-                      {p.moq && <p className="mt-1 text-[12px] text-silver-dim">Minimum order {p.moq.toLocaleString("en-IN")} {(p.unitLabel ?? "piece").toLowerCase()}s</p>}
+                      {p.moq && <p className="mt-1 text-[12px] text-silver-dim">Minimum order {p.moq.toLocaleString("en-US")} {(p.unitLabel ?? "piece").toLowerCase()}s</p>}
                       <div className="mt-4 flex items-center gap-5 border-t border-white/10 pt-4 text-[12px] font-semibold tracking-[0.16em] uppercase">
                         <Link href={href} className="text-white transition-colors hover:text-gold-soft">View details →</Link>
                         <QuoteLink productId={p.id} className="text-silver-dim transition-colors hover:text-gold-soft">Get a quote</QuoteLink>
+                      </div>
                       </div>
                     </article>
                   </li>

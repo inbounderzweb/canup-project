@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Badge, PageHeader, Pagination, Table, button, formatDate, formatINR, inputCls } from "@/components/admin/ui";
+import { Badge, PageHeader, Pagination, Table, button, formatDate, formatMoney, inputCls } from "@/components/admin/ui";
 import { requireAdminPage } from "@/server/auth/guard";
 import { getCategoryOptions, listProducts } from "@/server/admin/products";
 import { thumb } from "@/lib/cloudinary-loader";
@@ -25,7 +25,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
   const filtered = !!(q || status || categoryId);
   return (
     <>
-      <PageHeader title="Products" subtitle={`${total.toLocaleString("en-IN")} ${filtered ? "matching " : ""}products`} actions={admin.permissions.has("products.write") && <><Link href="/admin/products/bulk" className={button("secondary")}>Bulk upload</Link><Link href="/admin/products/new" className={button("primary")}>Add product</Link></>} />
+      <PageHeader title="Products" subtitle={`${total.toLocaleString("en-US")} ${filtered ? "matching " : ""}products`} actions={admin.permissions.has("products.write") && <><Link href="/admin/products/bulk" className={button("secondary")}>Bulk upload</Link><Link href="/admin/products/new" className={button("primary")}>Add product</Link></>} />
       <form className="mb-4 flex flex-wrap gap-2" role="search">
         <input name="q" defaultValue={q} placeholder="Search name, SKU or inspired-by" aria-label="Search products" className={`${inputCls} max-w-sm`} />
         <select name="status" defaultValue={status} aria-label="Status" className={`${inputCls} !w-auto`}>
@@ -52,7 +52,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
             <td><Badge tone={p.status === "ACTIVE" ? "ok" : p.status === "DRAFT" ? "warn" : "neutral"}>{p.status === "ACTIVE" ? "Published" : p.status.toLowerCase()}</Badge></td>
             <td className="text-a-muted">{p.categories.join(", ") || "—"}</td>
             <td>{p.variants}</td>
-            <td>{p.minPrice != null ? formatINR(p.minPrice) : "—"}</td>
+            <td>{p.minPrice != null ? formatMoney(p.minPrice) : "—"}</td>
             <td className="whitespace-nowrap text-a-muted">{formatDate(new Date(p.updatedAt))}</td>
             <td className="text-right"><Link href={`/admin/products/${p.id}`} className="text-a-accent underline">Edit</Link></td>
           </tr>

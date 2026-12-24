@@ -5,6 +5,7 @@ import { Brand, Category, Inventory, InventoryMovement, MediaAsset, Product } fr
 import { audit, type AuditActor, type AuditMeta } from "@/server/admin/audit";
 import { toPaise, type ProductParsed } from "@/server/admin/product-schema";
 import { tierProblems } from "@/server/catalogue/can-config";
+import { youtubeId, youtubeWatchUrl } from "@/lib/youtube";
 
 /**
  * The one product write path. The admin form (Server Action) and the bulk importer (admin route + CLI)
@@ -135,6 +136,8 @@ export async function saveProductRecord(input: ProductParsed, actor: AuditActor,
     name: input.name, slug: input.slug, subtitle: input.subtitle || undefined, status: input.status,
     categoryIds: input.categoryIds.map(oid), primaryCategoryId: input.categoryIds[0] ? oid(input.categoryIds[0]) : null,
     description: input.description || undefined, shortDescription: input.shortDescription || undefined,
+    // any YouTube link is stored as the plain watch URL; empty removes the video
+    ...(input.videoUrl !== undefined ? { videoUrl: input.videoUrl && youtubeId(input.videoUrl) ? youtubeWatchUrl(youtubeId(input.videoUrl)!) : undefined } : {}),
     seo: { title: input.seo.title || undefined, description: input.seo.description || undefined, keywords: input.seo.keywords.length ? input.seo.keywords : undefined },
     images, variants,
     productCode: input.productCode || undefined, canType: input.canType || null, specs: Object.keys(input.specs).length ? input.specs : undefined,

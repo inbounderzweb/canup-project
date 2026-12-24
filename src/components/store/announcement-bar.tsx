@@ -8,7 +8,7 @@ export function AnnouncementBar() {
     <div className="bg-accent text-snow">
       <div className="container-page flex h-10 items-center justify-center gap-4 text-[13px] sm:justify-between md:text-[15px]">
         <p className="truncate">
-          <span className="sm:hidden">Free delivery over {FREE_DELIVERY_ABOVE} · Buy more, get 1 free</span>
+          <span className="sm:hidden">Free delivery over {FREE_DELIVERY_ABOVE}</span>
           <span className="hidden sm:inline">Free delivery on orders over {FREE_DELIVERY_ABOVE}. Wholesale pricing on every bulk order.</span>
         </p>
         <Link href="/shop" className="hidden shrink-0 items-center gap-1 font-medium hover:underline sm:flex">

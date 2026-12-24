@@ -4,6 +4,7 @@ import { db } from "../db";
 import { Category, Inventory, Product, ProductCollection } from "../models";
 import type { CategoryDTO, HomeProductDTO, ImageDTO, ProductCardDTO, ProductDetailDTO, VariantDTO } from "@/lib/catalogue-types";
 import { CAN_TYPES, UNIT_LABEL } from "./can-config";
+import { youtubeId } from "@/lib/youtube";
 
 // Narrow shapes of what we read (keeps tsc fast; Mongoose's inferred lean types are very deep).
 type LeanImage = { _id: Types.ObjectId; variantId?: Types.ObjectId | null; url: string; width: number; height: number; alt?: string; sortOrder: number };
@@ -11,7 +12,7 @@ type LeanVariant = { _id: Types.ObjectId; sku: string; label: string; sizeValue?
 type LeanProduct = {
   _id: Types.ObjectId; legacyId?: string; slug: string; name: string; subtitle?: string; description?: string;
   primaryCategoryId?: Types.ObjectId | null; inspiredByName?: string; notes?: { top: string[]; middle: string[]; base: string[] };
-  variants: LeanVariant[]; images: LeanImage[]; primaryImageId?: Types.ObjectId | null; seo?: { title?: string; description?: string };
+  variants: LeanVariant[]; images: LeanImage[]; primaryImageId?: Types.ObjectId | null; seo?: { title?: string; description?: string }; videoUrl?: string;
 };
 type LeanInventory = { variantId: Types.ObjectId; tracked: boolean; manualAvailability: string; onHand: number; reserved: number };
 
@@ -148,6 +149,7 @@ export async function getProductBySlug(slug: string): Promise<ProductDetailDTO |
     variants: sellable(p).map((v) => toVariant(p, v, stock)),
     seoTitle: p.seo?.title ?? null,
     seoDescription: p.seo?.description ?? null,
+    videoId: p.videoUrl ? youtubeId(p.videoUrl) : null,
   };
 }
 

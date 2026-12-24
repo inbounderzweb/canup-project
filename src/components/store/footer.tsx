@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FacebookIcon, InstagramIcon, PinIcon, WhatsAppIcon } from "./icons";
 import { Logo } from "./logo";
-import { SOCIAL, STORES, mapUrl } from "./site-config";
+import { FREE_DELIVERY_ABOVE, SOCIAL, STORES, mapUrl } from "./site-config";
 
 const SOCIAL_ICON = { instagram: InstagramIcon, facebook: FacebookIcon, whatsapp: WhatsAppIcon } as const;
 const heading = "mb-5 font-heading text-[18px] font-bold text-heading";
@@ -68,7 +68,7 @@ export function Footer() {
         {/* Extra bottom padding keeps the copyright clear of the floating WhatsApp button on phones. */}
         <div className="container-page flex flex-col items-center justify-between gap-2 py-5 pb-20 text-center text-[13px] md:flex-row md:pb-5 md:text-left md:text-sm">
           <p>© {new Date().getFullYear()} Canup. All rights reserved.</p>
-          <p>Secure payments by Razorpay · Free delivery over ₹1,099</p>
+          <p>Secure payments · Free delivery over {FREE_DELIVERY_ABOVE}</p>
         </div>
       </div>
     </footer>

@@ -47,7 +47,7 @@ export async function getProductForm(id: string): Promise<ProductFormData | null
   await db();
   type V = { _id: Types.ObjectId; sku: string; label: string; sizeValue?: number; regularPrice: number; salePrice: number; isActive: boolean; sortOrder: number; priceTiers?: { minQty: number; maxQty?: number | null; price: number }[]; attributes?: VariantForm["attributes"] };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- stored b2b sub-document, read defensively field by field below
-  type P = { _id: Types.ObjectId; name: string; slug: string; subtitle?: string; status: ProductFormData["status"]; productCode?: string; canType?: CanType | null; brandId?: Types.ObjectId | null; categoryIds: Types.ObjectId[]; description?: string; shortDescription?: string; specs?: ProductFormData["specs"]; customFields?: { label: string; value?: string }[]; tags?: string[]; applications?: string[]; b2b?: Record<string, any>; seo?: { title?: string; description?: string; keywords?: string[] }; variants: V[]; images: { _id: Types.ObjectId; url: string; alt?: string; width: number; height: number; sortOrder: number }[]; reviewIssues?: string[] };
+  type P = { _id: Types.ObjectId; videoUrl?: string; name: string; slug: string; subtitle?: string; status: ProductFormData["status"]; productCode?: string; canType?: CanType | null; brandId?: Types.ObjectId | null; categoryIds: Types.ObjectId[]; description?: string; shortDescription?: string; specs?: ProductFormData["specs"]; customFields?: { label: string; value?: string }[]; tags?: string[]; applications?: string[]; b2b?: Record<string, any>; seo?: { title?: string; description?: string; keywords?: string[] }; variants: V[]; images: { _id: Types.ObjectId; url: string; alt?: string; width: number; height: number; sortOrder: number }[]; reviewIssues?: string[] };
   const p = (await Product.findById(id).lean()) as unknown as P | null;
   if (!p) return null;
   const inv = (await Inventory.find({ productId: p._id }).lean()) as unknown as { variantId: Types.ObjectId; tracked: boolean; onHand: number; reserved: number; manualAvailability: "IN_STOCK" | "OUT_OF_STOCK"; lowStockThreshold?: number; allowBackorder?: boolean }[];
@@ -62,7 +62,7 @@ export async function getProductForm(id: string): Promise<ProductFormData | null
   };
   return {
     id: String(p._id), name: p.name, slug: p.slug, subtitle: p.subtitle ?? "", status: p.status, productCode: p.productCode ?? "", canType: p.canType ?? "", brandName: brand?.name ?? "",
-    categoryIds: p.categoryIds.map(String), description: p.description ?? "", shortDescription: p.shortDescription ?? "",
+    categoryIds: p.categoryIds.map(String), description: p.description ?? "", shortDescription: p.shortDescription ?? "", videoUrl: p.videoUrl ?? "",
     specs: p.specs ?? {}, customFields: (p.customFields ?? []).map((c) => ({ label: c.label, value: c.value ?? "" })), tags: p.tags ?? [], applications: p.applications ?? [], b2b,
     seo: { title: p.seo?.title ?? "", description: p.seo?.description ?? "", keywords: p.seo?.keywords ?? [] },
     variants: [...p.variants].sort((a, b) => a.sortOrder - b.sortOrder).map((v) => {

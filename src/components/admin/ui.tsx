@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { formatMoney } from "@/lib/currency";
 
 export const btn = {
   base: "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-a-accent disabled:cursor-not-allowed disabled:opacity-50",
@@ -116,7 +117,7 @@ export function Pagination({ page, pages, href, total, size, sizes = [10, 25, 50
   const showSizes = !!(sizeHref && size && total !== undefined && total > sizes[0]);
   if (pages <= 1 && !showSizes) return null;
   const off = (cls = "") => button("secondary", `pointer-events-none opacity-40 ${cls}`);
-  const range = total !== undefined && size ? (total === 0 ? "No results" : `${((page - 1) * size + 1).toLocaleString("en-IN")}–${Math.min(page * size, total).toLocaleString("en-IN")} of ${total.toLocaleString("en-IN")}`) : `Page ${page} of ${pages}`;
+  const range = total !== undefined && size ? (total === 0 ? "No results" : `${((page - 1) * size + 1).toLocaleString("en-US")}–${Math.min(page * size, total).toLocaleString("en-US")} of ${total.toLocaleString("en-US")}`) : `Page ${page} of ${pages}`;
   return (
     <nav aria-label="Pagination" className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-a-muted">
       <span>{range}{total !== undefined && pages > 1 ? ` · page ${page} of ${pages}` : ""}</span>
@@ -141,7 +142,7 @@ export function Pagination({ page, pages, href, total, size, sizes = [10, 25, 50
   );
 }
 
-export const formatINR = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(paise / 100);
+export { formatMoney };
 export const formatDate = (d: Date | string) => new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(d));
 
 export function Icon({ name, className = "h-5 w-5" }: { name: keyof typeof ICONS; className?: string }) {

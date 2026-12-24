@@ -5,6 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import { deleteOffer, saveOffer, setOfferStatus, type OfferResult } from "@/app/actions/admin/offers";
 import { bxgyPrice, offerLabel, type PricingBasis } from "@/lib/bxgy";
 import { Card, Field, Notice, button, inputCls } from "./ui";
+import { formatMoney } from "@/lib/currency";
 
 export type CatalogueProduct = { id: string; name: string; variants: { id: string; label: string; sku: string; sale: number; mrp: number }[] };
 export type RuleInput = { productId: string; variantId: string; buy: number; free: number };
@@ -13,7 +14,6 @@ export type OfferInitial = {
   usageLimitTotal: string; usageLimitPerCustomer: string; minQuantity: string; pricingBasis: PricingBasis; stackable: boolean; poolMode: "NONE" | "SAME_SIZE" | "ANY"; priority: number; rules: RuleInput[];
 };
 const EMPTY: OfferInitial = { name: "", description: "", status: "INACTIVE", startsAt: "", endsAt: "", usageLimitTotal: "", usageLimitPerCustomer: "", minQuantity: "", pricingBasis: "SELLING", stackable: false, poolMode: "NONE", priority: 0, rules: [] };
-const inr = (p: number) => `₹${(p / 100).toLocaleString("en-IN", { minimumFractionDigits: p % 100 ? 2 : 0 })}`;
 
 /** Plain typed number box: you can clear it and type freely; a valid 1-99 value is applied as you type, and the box is tidied on blur. */
 function NumInput({ value, onCommit, label, mixed = false, className = "" }: { value: number; onCommit: (n: number) => void; label: string; mixed?: boolean; className?: string }) {
@@ -130,7 +130,7 @@ export function OfferForm({ catalogue, initial }: { catalogue: CatalogueProduct[
               <li key={p.id} className="rounded-lg border border-a-border p-3">
                 <div className="flex items-center justify-between gap-2"><p className="text-sm font-medium">{p.name}</p><button type="button" className="text-xs underline" onClick={() => addProduct(p)}>Add all sizes</button></div>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {p.variants.map((v) => <label key={v.id} className={`cursor-pointer rounded-full border px-3 py-1 text-xs ${has(v.id) ? "border-a-accent bg-a-raised" : "border-a-border"}`}><input type="checkbox" className="mr-1" checked={has(v.id)} onChange={() => toggle(p, v.id)} />{v.label} · {inr(v.sale)}</label>)}
+                  {p.variants.map((v) => <label key={v.id} className={`cursor-pointer rounded-full border px-3 py-1 text-xs ${has(v.id) ? "border-a-accent bg-a-raised" : "border-a-border"}`}><input type="checkbox" className="mr-1" checked={has(v.id)} onChange={() => toggle(p, v.id)} />{v.label} · {formatMoney(v.sale)}</label>)}
                 </div>
               </li>
             ))}
@@ -179,13 +179,13 @@ export function OfferForm({ catalogue, initial }: { catalogue: CatalogueProduct[
                     <select aria-label="Preview variant" className={`${inputCls} !w-auto max-w-xs`} value={previewRule.variantId} onChange={(e) => setPreviewId(e.target.value)}>
                       {f.rules.slice(0, 300).map((r) => { const h = byVariant.get(r.variantId); return h ? <option key={r.variantId} value={r.variantId}>{h.p.name} · {h.v.label} — {offerLabel(r)}</option> : null; })}
                     </select>
-                    <span className="text-a-muted">MRP {inr(hit.v.mrp)} · selling {inr(hit.v.sale)}</span>
+                    <span className="text-a-muted">MRP {formatMoney(hit.v.mrp)} · selling {formatMoney(hit.v.sale)}</span>
                   </div>
                   <div className="max-h-72 overflow-auto">
                     <table className="w-full text-sm" aria-label="Offer preview">
                       <thead className="text-left text-a-muted"><tr><th className="py-1 pr-4">In cart</th><th className="pr-4">Paid</th><th className="pr-4">Free</th><th className="pr-4">Customer pays</th><th>Saved (vs {f.pricingBasis === "MRP" ? "MRP" : "selling price"})</th></tr></thead>
                       <tbody>{Array.from({ length: top }, (_, i) => i + 1).map((n) => { const c = bxgyPrice(n, previewRule, { sale: hit.v.sale, mrp: hit.v.mrp }, f.pricingBasis, minQ); return (
-                        <tr key={n} className={c.free ? "font-medium text-a-ok" : ""}><td className="py-0.5 pr-4">{n}</td><td className="pr-4">{c.paid}</td><td className="pr-4">{c.free}</td><td className="pr-4">{c.paid} × {inr(c.unit)} = {inr(c.payable)}</td><td>{c.free ? inr(c.savings) : "—"}</td></tr>
+                        <tr key={n} className={c.free ? "font-medium text-a-ok" : ""}><td className="py-0.5 pr-4">{n}</td><td className="pr-4">{c.paid}</td><td className="pr-4">{c.free}</td><td className="pr-4">{c.paid} × {formatMoney(c.unit)} = {formatMoney(c.payable)}</td><td>{c.free ? formatMoney(c.savings) : "—"}</td></tr>
                       ); })}</tbody>
                     </table>
                   </div>

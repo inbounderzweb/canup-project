@@ -16,6 +16,7 @@ import { getDeliveryArea } from "@/server/commerce/delivery-area";
 import { notServiceableMessage, serviceable } from "@/lib/delivery-area";
 import { getCustomer } from "@/server/auth/customer-session";
 import { attributionForCheckout } from "@/server/marketing/campaigns";
+import { CURRENCY } from "@/lib/currency";
 
 export type Quote = { ok: true; subtotal: number; shipping: number; discount: number; tax: number; total: number; methods: Awaited<ReturnType<typeof activeShippingMethods>> } | { ok: false; error: string };
 
@@ -45,7 +46,7 @@ const checkoutInput = z.object({
 });
 
 export type CheckoutResult =
-  | { ok: true; orderNumber: string; accessToken: string; razorpay: { keyId: string; orderId: string; amount: number; currency: "INR"; testMode: boolean }; prefill: { name: string; email: string; contact: string } }
+  | { ok: true; orderNumber: string; accessToken: string; razorpay: { keyId: string; orderId: string; amount: number; currency: string; testMode: boolean }; prefill: { name: string; email: string; contact: string } }
   | { ok: false; error: string; fields?: Record<string, string> };
 
 export async function createCheckout(raw: unknown): Promise<CheckoutResult> {
@@ -70,7 +71,7 @@ export async function createCheckout(raw: unknown): Promise<CheckoutResult> {
     // The access token is only ever returned at creation; a retry mints a fresh one (the old link stays valid until replaced).
     const token = randomToken(24);
     await Order.updateOne({ _id: existing._id }, { accessTokenHash: sha256(token) });
-    return { ok: true, orderNumber: existing.orderNumber, accessToken: token, razorpay: { keyId: razorpayPublicKey(), orderId: pay.providerOrderId, amount: existing.grandTotal, currency: "INR", testMode: razorpayMode() === "test" }, prefill: { name: existing.contact.name, email: existing.contact.email ?? "", contact: existing.contact.phone } };
+    return { ok: true, orderNumber: existing.orderNumber, accessToken: token, razorpay: { keyId: razorpayPublicKey(), orderId: pay.providerOrderId, amount: existing.grandTotal, currency: CURRENCY, testMode: razorpayMode() === "test" }, prefill: { name: existing.contact.name, email: existing.contact.email ?? "", contact: existing.contact.phone } };
   }
 
   // Delivery area is enforced here too: the checkout screen check is only a convenience.
@@ -99,7 +100,7 @@ export async function createCheckout(raw: unknown): Promise<CheckoutResult> {
   let order;
   try {
     order = await Order.create({
-      orderNumber, userId: me ? new Types.ObjectId(me.id) : null, status: "PENDING", paymentStatus: "CREATED", currency: "INR",
+      orderNumber, userId: me ? new Types.ObjectId(me.id) : null, status: "PENDING", paymentStatus: "CREATED", currency: CURRENCY,
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       items: priced.items.map(({ tracked, ...i }) => i),
       subtotal: priced.subtotal, discountTotal: 0, shippingTotal: priced.shippingTotal, packingTotal: 0, taxTotal: 0, grandTotal: priced.grandTotal,
@@ -123,8 +124,8 @@ export async function createCheckout(raw: unknown): Promise<CheckoutResult> {
 
   try {
     const rz = await createRazorpayOrder(priced.grandTotal, orderNumber, { orderId: String(order._id), orderNumber });
-    await Payment.create({ orderId: order._id, providerOrderId: rz.id, amount: priced.grandTotal, currency: "INR", status: "CREATED" });
-    return { ok: true, orderNumber, accessToken: token, razorpay: { keyId: razorpayPublicKey(), orderId: rz.id, amount: priced.grandTotal, currency: "INR", testMode: razorpayMode() === "test" }, prefill: { name: input.contact.name, email: input.contact.email, contact: input.contact.phone } };
+    await Payment.create({ orderId: order._id, providerOrderId: rz.id, amount: priced.grandTotal, currency: CURRENCY, status: "CREATED" });
+    return { ok: true, orderNumber, accessToken: token, razorpay: { keyId: razorpayPublicKey(), orderId: rz.id, amount: priced.grandTotal, currency: CURRENCY, testMode: razorpayMode() === "test" }, prefill: { name: input.contact.name, email: input.contact.email, contact: input.contact.phone } };
   } catch (e) {
     await cancelOrder(order._id, "Payment gateway unavailable", { type: "SYSTEM" });
     console.error("razorpay order failed", e instanceof RazorpayError ? `${e.status} ${e.message}` : e instanceof Error ? e.message : e);
@@ -153,7 +154,7 @@ export async function verifyPayment(raw: unknown): Promise<{ ok: true; orderNumb
   await db();
 
   const order = (await Order.findOne({ orderNumber: v.orderNumber }, "+accessTokenHash grandTotal").lean()) as unknown as { _id: Types.ObjectId; accessTokenHash?: string; grandTotal: number } | null;
-  const pay = order ? ((await Payment.findOne({ orderId: order._id }).lean()) as unknown as { providerOrderId: string; amount: number } | null) : null;
+  const pay = order ? ((await Payment.findOne({ orderId: order._id }).lean()) as unknown as { providerOrderId: string; amount: number; currency?: string } | null) : null;
   if (!order || !pay || !order.accessTokenHash || !safeEqual(sha256(v.accessToken), order.accessTokenHash)) return { ok: false, error: "We couldn't find that order." };
   if (pay.providerOrderId !== v.razorpay_order_id) return { ok: false, error: "Payment does not match this order." };
   if (!verifyPaymentSignature(v.razorpay_order_id, v.razorpay_payment_id, v.razorpay_signature)) {
@@ -162,8 +163,8 @@ export async function verifyPayment(raw: unknown): Promise<{ ok: true; orderNumb
   }
   try {
     let rp = await fetchRazorpayPayment(v.razorpay_payment_id);
-    if (rp.order_id !== pay.providerOrderId || rp.amount !== pay.amount || rp.currency !== "INR") return { ok: false, error: "Payment details do not match this order." };
-    if (rp.status === "authorized") rp = await captureRazorpayPayment(rp.id, pay.amount);
+    if (rp.order_id !== pay.providerOrderId || rp.amount !== pay.amount || rp.currency !== (pay.currency ?? CURRENCY)) return { ok: false, error: "Payment details do not match this order." };
+    if (rp.status === "authorized") rp = await captureRazorpayPayment(rp.id, pay.amount, pay.currency);
     if (rp.status !== "captured") return { ok: false, error: "The payment was not completed." };
     const r = await markOrderPaid(order._id, { providerPaymentId: rp.id, method: rp.method, methodDetail: rp.vpa ?? rp.bank ?? rp.wallet ?? rp.card?.network });
     return { ok: true, orderNumber: v.orderNumber, needsAttention: r === "needs_refund" };

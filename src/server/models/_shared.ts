@@ -1,7 +1,7 @@
 // Shared building blocks for Canup Mongoose models.
 //
 // Conventions (see docs/rebuild/02-architecture.md §4):
-// - Money is integer paise (INR minor units), matching Razorpay. Never floats.
+// - Money is an integer in the store currency's minor unit (cents; src/lib/currency.ts), matching the gateway. Never floats.
 // - Legacy ikonixperfumer.com ids are kept in `legacyId`.
 // - Soft delete = `deletedAt`. Orders snapshot everything they price; they never read live prices.
 // - Models must not import `server-only`: CLI scripts (import, setup) load them outside Next.js.
@@ -9,13 +9,13 @@ import mongoose, { Schema, type InferSchemaType } from "mongoose";
 
 export const { ObjectId } = Schema.Types;
 
-/** Integer paise >= 0. */
+/** Integer minor units (cents) >= 0. */
 // Spread these and set `required: true` inline in the schema literal: Mongoose only infers a
 // non-optional type from a literal `required: true`, which a helper parameter would widen to boolean.
 export const money = () => ({
   type: Number,
   min: 0,
-  validate: { validator: Number.isInteger, message: "{PATH} must be integer paise" },
+  validate: { validator: Number.isInteger, message: "{PATH} must be integer cents" },
 });
 
 /** Integer >= min. */

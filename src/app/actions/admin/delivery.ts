@@ -10,14 +10,14 @@ import { Setting } from "@/server/models";
 import { AREA_KEY } from "@/server/commerce/delivery-area";
 import { AREA_MODES, parsePincodes, validStates } from "@/lib/delivery-area";
 
-const rupees = z.coerce.number().min(0).max(1_000_000).refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, "At most 2 decimals");
+const dollars = z.coerce.number().min(0).max(1_000_000).refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, "At most 2 decimals");
 const methodInput = z.object({
   id: z.string().regex(/^[a-f0-9]{24}$/).optional(),
   code: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{2,30}$/, "2–30 letters, digits, - or _"),
   name: z.string().trim().min(2).max(80),
   description: z.string().trim().max(300).default(""),
-  charge: rupees,
-  freeAboveSubtotal: z.union([rupees, z.literal("").transform(() => undefined), z.null().transform(() => undefined)]).optional(),
+  charge: dollars,
+  freeAboveSubtotal: z.union([dollars, z.literal("").transform(() => undefined), z.null().transform(() => undefined)]).optional(),
   minDays: z.coerce.number().int().min(0).max(90).optional(),
   maxDays: z.coerce.number().int().min(0).max(90).optional(),
   status: z.enum(["ACTIVE", "INACTIVE"]),

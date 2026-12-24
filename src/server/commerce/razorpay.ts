@@ -1,5 +1,6 @@
 import "server-only";
 import { hmacSha256Hex, safeEqual } from "@/server/auth/crypto";
+import { CURRENCY } from "@/lib/currency";
 
 // Thin REST client (no SDK): keeps the dependency surface small. Secrets never leave the server.
 const API = "https://api.razorpay.com/v1";
@@ -36,9 +37,10 @@ export type RzpPayment = { id: string; order_id: string; amount: number; currenc
 export type RzpRefund = { id: string; amount: number; status: "pending" | "processed" | "failed"; payment_id: string };
 
 export const createRazorpayOrder = (amountPaise: number, receipt: string, notes: Record<string, string>) =>
-  rzp<RzpOrder>("POST", "/orders", { amount: amountPaise, currency: "INR", receipt, notes });
+  rzp<RzpOrder>("POST", "/orders", { amount: amountPaise, currency: CURRENCY, receipt, notes });
 export const fetchRazorpayPayment = (paymentId: string) => rzp<RzpPayment>("GET", `/payments/${encodeURIComponent(paymentId)}`);
-export const captureRazorpayPayment = (paymentId: string, amountPaise: number) => rzp<RzpPayment>("POST", `/payments/${encodeURIComponent(paymentId)}/capture`, { amount: amountPaise, currency: "INR" });
+/** `currency` is the one the payment was created in (older payments may predate the switch to CURRENCY). */
+export const captureRazorpayPayment = (paymentId: string, amountPaise: number, currency: string = CURRENCY) => rzp<RzpPayment>("POST", `/payments/${encodeURIComponent(paymentId)}/capture`, { amount: amountPaise, currency });
 export const refundRazorpayPayment = (paymentId: string, amountPaise: number, notes: Record<string, string>) =>
   rzp<RzpRefund>("POST", `/payments/${encodeURIComponent(paymentId)}/refund`, { amount: amountPaise, notes });
 

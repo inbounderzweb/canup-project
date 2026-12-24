@@ -29,7 +29,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/admin/audi
   const filtered = !!(action || entity || from || to);
   return (
     <>
-      <PageHeader title="Audit log" subtitle={`${total.toLocaleString("en-IN")} ${filtered ? "matching " : ""}entries. Every admin change; entries cannot be edited.`} />
+      <PageHeader title="Audit log" subtitle={`${total.toLocaleString("en-US")} ${filtered ? "matching " : ""}entries. Every admin change; entries cannot be edited.`} />
       <form className="mb-4 flex flex-wrap items-end gap-2">
         <input name="action" defaultValue={action} placeholder="Action, e.g. product, media, order" aria-label="Filter by action" className={`${inputCls} max-w-xs`} />
         <input name="entity" defaultValue={entity} placeholder="Entity type" aria-label="Filter by entity type" className={`${inputCls} max-w-[10rem]`} />

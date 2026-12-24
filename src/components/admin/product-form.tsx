@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { archiveProduct, saveProduct } from "@/app/actions/admin/products";
 import { Card, Field, Icon, Notice, button, inputCls } from "./ui";
-import { ChipInput, ImageManager, NumInput, Preview, Section, TierEditor, YesNo, inr, type Img } from "./product-form-parts";
+import { ProductVideoField } from "./product-video-field";
+import { ChipInput, ImageManager, NumInput, Preview, Section, TierEditor, YesNo, type Img } from "./product-form-parts";
 import { blankVariant, type ProductFormData, type SpecValue, type VariantForm } from "@/server/admin/product-form-types";
 import {
   CAN_TYPES, GST_RATES, PACKAGING_LABEL, PACKAGING_TYPES, PRINT_LABEL, PRINT_METHODS, SPEC_DEFS, STOCK_STATUS, UNITS, UNIT_LABEL,
@@ -15,7 +16,7 @@ const slugify = (s: string) => s.toLowerCase().replace(/&/g, " and ").replace(/[
 /** Specs that can differ per variant (kept per variant; the rest live on the product). */
 const VARIANT_SPECS: SpecKey[] = ["capacity", "heightMm", "diameterMm", "widthMm", "weightGrams", "finish"];
 const SECTION_OF: [RegExp, string][] = [
-  [/^(name|slug|productCode|canType|brandName|shortDescription|description|categoryIds)/, "basic"], [/^images/, "images"], [/^specs/, "specs"],
+  [/^(name|slug|productCode|canType|brandName|shortDescription|description|categoryIds)/, "basic"], [/^images/, "images"], [/^videoUrl/, "video"], [/^specs/, "specs"],
   [/^b2b\.packaging/, "packaging"], [/^b2b\.customization/, "custom"], [/^b2b\.order/, "vendor"], [/^seo/, "seo"], [/^(tags|applications)/, "org"],
   [/^variants\.\d+\.(onHand|lowStock|allowBackorder|tracked|availability)/, "inventory"], [/^(variants|b2b)/, "pricing"],
 ];
@@ -26,7 +27,7 @@ function scrollToSection(id: string) {
 }
 const LABELS: [RegExp, string][] = [
   [/^name$/, "Product name"], [/^slug$/, "URL slug"], [/^productCode$/, "Product code"], [/^canType$/, "Can type"], [/^description$/, "Full description"], [/^shortDescription$/, "Short description"],
-  [/^images/, "Images"], [/^b2b\.moq$/, "MOQ"], [/^b2b\.order\.maxQty$/, "Maximum purchase quantity"], [/^b2b\.order\.increment$/, "Quantity increment"],
+  [/^images/, "Images"], [/^videoUrl$/, "Product video"], [/^b2b\.moq$/, "MOQ"], [/^b2b\.order\.maxQty$/, "Maximum purchase quantity"], [/^b2b\.order\.increment$/, "Quantity increment"],
   [/^b2b\.customization\.moq$/, "Customization MOQ"], [/^b2b\.packaging\.unitsPerBox$/, "Units per box"], [/^b2b\.packaging\.boxesPerCarton$/, "Boxes per carton"],
   [/^seo\.title$/, "SEO title"], [/^seo\.description$/, "Meta description"],
 ];
@@ -157,7 +158,7 @@ export function ProductForm({ initial, categories, readOnly = false, canWriteMed
     const useB2b = !(f.legacy && !f.canType);
     return {
       id: f.id, name: f.name, slug: f.slug, subtitle: f.subtitle, status, productCode: f.productCode, canType: f.canType, brandName: f.brandName,
-      categoryIds: f.categoryIds, description: f.description, shortDescription: f.shortDescription, specs: f.specs, customFields: f.customFields.filter((c) => c.label.trim()), tags: f.tags, applications: f.applications, seo: f.seo,
+      categoryIds: f.categoryIds, description: f.description, shortDescription: f.shortDescription, videoUrl: f.videoUrl, specs: f.specs, customFields: f.customFields.filter((c) => c.label.trim()), tags: f.tags, applications: f.applications, seo: f.seo,
       ...(useB2b ? { b2b: { ...f.b2b, packaging: f.b2b.packaging, customization: f.b2b.customization } } : {}),
       variants: f.variants.map((v) => ({ id: v.id, sku: v.sku, label: v.label, sizeValue: v.sizeValue, regularPrice: v.regularPrice, salePrice: v.salePrice, priceTiers: v.priceTiers, attributes: v.attributes, isActive: v.isActive, tracked: v.tracked, onHand: v.onHand, availability: v.availability, lowStockThreshold: v.lowStockThreshold, allowBackorder: v.allowBackorder })),
       images: images.map((i) => (i.kind === "media" ? { kind: "media" as const, mediaId: i.refId, alt: i.alt || undefined } : { kind: "existing" as const, id: i.refId, alt: i.alt || undefined })),
@@ -283,6 +284,11 @@ export function ProductForm({ initial, categories, readOnly = false, canWriteMed
             <ImageManager images={images} setImages={(fn) => setImages(fn)} readOnly={readOnly} canWriteMedia={canWriteMedia} error={fieldErr.images} />
           </Section>
 
+          {/* 2b ── Video */}
+          <Section id="video" title="Product video" description="A YouTube video of the machine: shown on the product page with a QR code to watch it on a phone" errors={counts.video}>
+            <ProductVideoField value={f.videoUrl} onChange={(v) => set("videoUrl", v)} disabled={dis} error={visibleErr("videoUrl")} productName={f.name} />
+          </Section>
+
           {/* 3 ── Specifications */}
           <Section id="specs" defaultOpen={false} title="Technical specifications" description={canType ? `Fields for ${CAN_TYPES.find((c) => c.value === canType)?.label}. All optional.` : "Select a can type to see the relevant fields"} errors={counts.specs}>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -363,8 +369,8 @@ export function ProductForm({ initial, categories, readOnly = false, canWriteMed
                 <div key={v.id ?? `p${i}`} className="space-y-3 rounded-lg border border-a-border p-3">
                   <p className="text-sm font-medium text-a-fg">{v.label || `Variant ${i + 1}`}</p>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <Field label={`Standard wholesale price (₹ / ${UNIT_LABEL[f.b2b.unit].toLowerCase()})`} error={visibleErr(`variants.${i}.salePrice`)} htmlFor={`sp${i}`}><NumInput id={`sp${i}`} step="0.01" value={v.salePrice || undefined} disabled={dis} onChange={(n) => setVariant(i, { salePrice: n ?? 0 })} /></Field>
-                    <Field label="MRP (₹, optional)" htmlFor={`mrp${i}`} hint="Leave blank if not applicable"><NumInput id={`mrp${i}`} step="0.01" value={v.regularPrice || undefined} disabled={dis} onChange={(n) => setVariant(i, { regularPrice: n ?? 0 })} /></Field>
+                    <Field label={`Standard wholesale price ($ / ${UNIT_LABEL[f.b2b.unit].toLowerCase()})`} error={visibleErr(`variants.${i}.salePrice`)} htmlFor={`sp${i}`}><NumInput id={`sp${i}`} step="0.01" value={v.salePrice || undefined} disabled={dis} onChange={(n) => setVariant(i, { salePrice: n ?? 0 })} /></Field>
+                    <Field label="MRP ($, optional)" htmlFor={`mrp${i}`} hint="Leave blank if not applicable"><NumInput id={`mrp${i}`} step="0.01" value={v.regularPrice || undefined} disabled={dis} onChange={(n) => setVariant(i, { regularPrice: n ?? 0 })} /></Field>
                   </div>
                   <div><p className="mb-1.5 text-sm font-medium">Bulk pricing tiers</p>
                     <TierEditor tiers={v.priceTiers} basePrice={v.salePrice} moq={f.b2b.moq} disabled={dis} serverErrors={tierErrs(i)} onChange={(t) => setVariant(i, { priceTiers: t })} />
@@ -380,7 +386,7 @@ export function ProductForm({ initial, categories, readOnly = false, canWriteMed
             <div className="grid gap-4 sm:grid-cols-3">
               <Field label="Units per box" htmlFor="upb" error={visibleErr("b2b.packaging.unitsPerBox")}><NumInput id="upb" min={1} value={f.b2b.packaging.unitsPerBox} disabled={dis} onChange={(v) => setPack({ unitsPerBox: v })} /></Field>
               <Field label="Boxes per carton" htmlFor="bpc" error={visibleErr("b2b.packaging.boxesPerCarton")}><NumInput id="bpc" min={1} value={f.b2b.packaging.boxesPerCarton} disabled={dis} onChange={(v) => setPack({ boxesPerCarton: v })} /></Field>
-              <Field label="Total units per carton" htmlFor="upc" hint="Calculated"><input id="upc" readOnly value={cartonUnits ? cartonUnits.toLocaleString("en-IN") : "—"} className={`${inputCls} bg-a-raised`} /></Field>
+              <Field label="Total units per carton" htmlFor="upc" hint="Calculated"><input id="upc" readOnly value={cartonUnits ? cartonUnits.toLocaleString("en-US") : "—"} className={`${inputCls} bg-a-raised`} /></Field>
               <Field label="Carton length (mm)"><NumInput aria-label="Carton length in mm" value={f.b2b.packaging.cartonLengthMm} disabled={dis} onChange={(v) => setPack({ cartonLengthMm: v })} /></Field>
               <Field label="Carton width (mm)"><NumInput aria-label="Carton width in mm" value={f.b2b.packaging.cartonWidthMm} disabled={dis} onChange={(v) => setPack({ cartonWidthMm: v })} /></Field>
               <Field label="Carton height (mm)"><NumInput aria-label="Carton height in mm" value={f.b2b.packaging.cartonHeightMm} disabled={dis} onChange={(v) => setPack({ cartonHeightMm: v })} /></Field>
@@ -411,7 +417,7 @@ export function ProductForm({ initial, categories, readOnly = false, canWriteMed
                     <Field label="Printing method" htmlFor="pm"><select id="pm" value={f.b2b.customization.printMethod} disabled={dis} className={inputCls} onChange={(e) => setCust({ printMethod: e.target.value })}><option value="">Not specified</option>{PRINT_METHODS.map((p) => <option key={p} value={p}>{PRINT_LABEL[p]}</option>)}</select></Field>
                   )}
                   <Field label="Customization MOQ" htmlFor="cmoq" error={visibleErr("b2b.customization.moq")}><NumInput id="cmoq" min={1} value={f.b2b.customization.moq} disabled={dis} onChange={(v) => setCust({ moq: v })} /></Field>
-                  <Field label="Customization charges (₹, optional)" htmlFor="cch"><NumInput id="cch" step="0.01" value={f.b2b.customization.charges} disabled={dis} onChange={(v) => setCust({ charges: v })} /></Field>
+                  <Field label="Customization charges ($, optional)" htmlFor="cch"><NumInput id="cch" step="0.01" value={f.b2b.customization.charges} disabled={dis} onChange={(v) => setCust({ charges: v })} /></Field>
                 </div>
               )}
             </div>
@@ -432,14 +438,14 @@ export function ProductForm({ initial, categories, readOnly = false, canWriteMed
                       {v.tracked ? (
                         <>
                           <Field label="Available stock" error={visibleErr(`variants.${i}.onHand`)} htmlFor={`oh${i}`}><NumInput id={`oh${i}`} min={v.reserved} value={v.onHand} className="!w-32" onChange={(n) => setVariant(i, { onHand: Math.max(0, Math.floor(n ?? 0)) })} /></Field>
-                          <Field label="Reserved" hint="By open orders"><input readOnly value={v.reserved.toLocaleString("en-IN")} aria-label="Reserved stock" className={`${inputCls} !w-28 bg-a-raised`} /></Field>
+                          <Field label="Reserved" hint="By open orders"><input readOnly value={v.reserved.toLocaleString("en-US")} aria-label="Reserved stock" className={`${inputCls} !w-28 bg-a-raised`} /></Field>
                           <Field label="Low stock alert at" htmlFor={`ls${i}`}><NumInput id={`ls${i}`} value={v.lowStockThreshold} className="!w-28" onChange={(n) => setVariant(i, { lowStockThreshold: Math.max(0, Math.floor(n ?? 0)) })} /></Field>
                         </>
                       ) : (
                         <Field label="Availability" htmlFor={`av${i}`}><select id={`av${i}`} value={v.availability} className={`${inputCls} !w-auto`} onChange={(e) => setVariant(i, { availability: e.target.value as VariantForm["availability"] })}><option value="IN_STOCK">In stock</option><option value="OUT_OF_STOCK">Out of stock</option></select></Field>
                       )}
                       <label className="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" checked={v.allowBackorder} onChange={(e) => setVariant(i, { allowBackorder: e.target.checked })} />Allow backorders</label>
-                      <span className={`pb-2 text-sm font-medium ${st === "IN_STOCK" ? "text-a-ok" : st === "LOW_STOCK" ? "text-a-warn" : "text-a-danger"}`}>{st === "IN_STOCK" ? "In stock" : st === "LOW_STOCK" ? "Low stock" : "Out of stock"}{v.tracked && ` · ${available.toLocaleString("en-IN")} available`}</span>
+                      <span className={`pb-2 text-sm font-medium ${st === "IN_STOCK" ? "text-a-ok" : st === "LOW_STOCK" ? "text-a-warn" : "text-a-danger"}`}>{st === "IN_STOCK" ? "In stock" : st === "LOW_STOCK" ? "Low stock" : "Out of stock"}{v.tracked && ` · ${available.toLocaleString("en-US")} available`}</span>
                     </div>
                   </fieldset>
                 );
@@ -458,7 +464,7 @@ export function ProductForm({ initial, categories, readOnly = false, canWriteMed
                 <YesNo label="Enable Request for Quote (RFQ)" value={f.b2b.order.rfq} disabled={dis} onChange={(v) => setOrder({ rfq: v })} />
               </div>
               <div className="grid gap-4 sm:grid-cols-3">
-                <Field label="Minimum purchase quantity" hint="Uses the MOQ above"><input readOnly aria-label="Minimum purchase quantity" value={f.b2b.moq.toLocaleString("en-IN")} className={`${inputCls} bg-a-raised`} /></Field>
+                <Field label="Minimum purchase quantity" hint="Uses the MOQ above"><input readOnly aria-label="Minimum purchase quantity" value={f.b2b.moq.toLocaleString("en-US")} className={`${inputCls} bg-a-raised`} /></Field>
                 <Field label="Maximum purchase quantity (optional)" htmlFor="maxq" error={visibleErr("b2b.order.maxQty")}><NumInput id="maxq" min={1} value={f.b2b.order.maxQty} disabled={dis} onChange={(v) => setOrder({ maxQty: v })} /></Field>
                 <Field label="Quantity increment" htmlFor="inc" error={visibleErr("b2b.order.increment")} hint="e.g. 100 = multiples of 100 above the MOQ"><NumInput id="inc" min={1} value={f.b2b.order.increment} disabled={dis} onChange={(v) => setOrder({ increment: v ?? 1 })} /></Field>
               </div>

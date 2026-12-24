@@ -16,7 +16,8 @@ export function Logo({ className = "", onRed = false }: { className?: string; on
   );
 }
 
-/** The spiral mark alone, for small square spaces. */
-export function LogoMark({ className = "" }: { className?: string }) {
-  return <svg viewBox="0 0 67.56 78.98" role="img" aria-label="Canup" className={`block h-[1em] w-auto shrink-0 select-none ${className}`}><path className="fill-accent" d={LOGO_MARK} /></svg>;
+/** The spiral mark alone, for small square spaces. `decorative` hides it from screen readers (a backdrop, not content). */
+export function LogoMark({ className = "", decorative = false }: { className?: string; decorative?: boolean }) {
+  const a11y = decorative ? { "aria-hidden": true } : { role: "img", "aria-label": "Canup" };
+  return <svg viewBox="0 0 67.56 78.98" {...a11y} className={`block h-[1em] w-auto shrink-0 select-none ${className}`}><path className="fill-accent" d={LOGO_MARK} /></svg>;
 }

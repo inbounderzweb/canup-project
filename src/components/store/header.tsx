@@ -71,7 +71,7 @@ export function Header() {
                       {item.label}<ChevronDown className="h-4 w-4 transition-transform group-hover:rotate-180" />
                     </Link>
                     <div className="invisible absolute top-full left-1/2 w-60 -translate-x-1/2 translate-y-2 opacity-0 transition-all duration-200 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
-                      <ul className="border-t-2 border-accent bg-snow py-3 shadow-[0_12px_30px_rgba(34,34,34,0.12)]">
+                      <ul className="border-t-2 border-accent bg-white py-3 shadow-[0_12px_30px_rgba(34,34,34,0.12)]">
                         {item.children.map((c) => (
                           <li key={c.href}><Link href={c.href} className="block px-5 py-2 text-[15px] text-body transition-colors hover:bg-surface hover:text-ink">{c.label}</Link></li>
                         ))}
@@ -104,7 +104,7 @@ export function Header() {
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
       <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" aria-label="Chat with us on WhatsApp"
-        className="float-soft fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 grid h-12 w-12 place-items-center rounded-full bg-[#25D366] text-snow shadow-lg transition-transform hover:scale-105 md:right-6 md:bottom-6 md:h-14 md:w-14">
+        className="wa-float float-soft fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 grid h-12 w-12 place-items-center rounded-full bg-[#25D366] text-snow shadow-lg transition-transform hover:scale-105 md:right-6 md:bottom-6 md:h-14 md:w-14">
         <WhatsAppIcon className="h-6 w-6 md:h-7 md:w-7" />
       </a>
     </>

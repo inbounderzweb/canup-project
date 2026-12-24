@@ -46,7 +46,7 @@ export function Hero() {
 
 const USPS = [
   { Icon: TruckIcon, title: "Free Delivery", copy: `On orders over ${FREE_DELIVERY_ABOVE}` },
-  { Icon: ShieldIcon, title: "Secure Payment", copy: "UPI, cards & netbanking" },
+  { Icon: ShieldIcon, title: "Secure Payment", copy: "Cards, protected checkout" },
   { Icon: DropIcon, title: "Durable Quality", copy: "Built for production use" },
   { Icon: ChatIcon, title: "Dedicated Support", copy: "Chat with us on WhatsApp" },
 ];

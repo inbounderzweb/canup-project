@@ -56,7 +56,7 @@ export async function priceCart(rawLines: unknown, shippingMethodId?: string, op
     const tracked = i?.tracked ?? false;
     const backorder = !!i?.allowBackorder;
     const available = tracked ? (i!.onHand - i!.reserved) : i?.manualAvailability === "IN_STOCK";
-    if (!backorder && (tracked ? (available as number) < qty : !available)) return { ok: false, error: `${p.name} (${v.label}) is ${tracked && (available as number) > 0 ? `limited to ${(available as number).toLocaleString("en-IN")} in stock` : "out of stock"}.` };
+    if (!backorder && (tracked ? (available as number) < qty : !available)) return { ok: false, error: `${p.name} (${v.label}) is ${tracked && (available as number) > 0 ? `limited to ${(available as number).toLocaleString("en-US")} in stock` : "out of stock"}.` };
     // Bulk tier price for this quantity (paise). Falls back to the standard wholesale price below the first tier.
     const unit = Math.min(unitPriceForQty(qty, v.salePrice, v.priceTiers), v.salePrice);
     const img = p.images.find((x) => x.variantId && String(x.variantId) === vid) ?? p.images.find((x) => !x.variantId) ?? p.images[0];

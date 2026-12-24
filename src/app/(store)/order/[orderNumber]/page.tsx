@@ -5,9 +5,9 @@ import { Order } from "@/server/models";
 import { safeEqual, sha256 } from "@/server/auth/crypto";
 import { AutoRefresh } from "./auto-refresh";
 import { carrierLabel } from "@/lib/shipment-tracking";
+import { formatMoney } from "@/lib/currency";
 
 export const metadata: Metadata = { title: "Your order", robots: { index: false, follow: false } };
-const inr = (p: number) => `₹${(p / 100).toLocaleString("en-IN", { minimumFractionDigits: p % 100 ? 2 : 0 })}`;
 
 export default async function OrderPage({ params, searchParams }: PageProps<"/order/[orderNumber]">) {
   const { orderNumber } = await params;
@@ -44,12 +44,12 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
           {paid ? `We’re preparing it for ${order.shippingMethodName.toLowerCase()}.` : order.status === "CANCELLED" ? "If you were charged, the amount will be refunded to your original payment method." : "This page updates automatically. Please don’t pay again."}
         </p>
         <ul className="mt-6 divide-y divide-line border-y border-line">
-          {order.items.map((i, k) => <li key={k} className="flex justify-between gap-3 py-3 text-sm"><span>{i.productName} <span className="text-heading">· {i.variantLabel} × {i.quantity}{i.freeQuantity ? ` + ${i.freeQuantity} free` : ""}</span>{i.offer && !!i.freeQuantity && <span className="block text-xs text-[#2e7d32]">{i.offer.label} – you saved {inr(i.offer.savedAmount)}</span>}</span><span className="font-bold">{inr(i.lineTotal)}</span></li>)}
+          {order.items.map((i, k) => <li key={k} className="flex justify-between gap-3 py-3 text-sm"><span>{i.productName} <span className="text-heading">· {i.variantLabel} × {i.quantity}{i.freeQuantity ? ` + ${i.freeQuantity} free` : ""}</span>{i.offer && !!i.freeQuantity && <span className="block text-xs text-[#2e7d32]">{i.offer.label} – you saved {formatMoney(i.offer.savedAmount)}</span>}</span><span className="font-bold">{formatMoney(i.lineTotal)}</span></li>)}
         </ul>
         <dl className="mt-4 space-y-1.5 text-sm">
-          <div className="flex justify-between"><dt>Subtotal</dt><dd>{inr(order.subtotal)}</dd></div>
-          <div className="flex justify-between"><dt>Delivery</dt><dd>{order.shippingTotal ? inr(order.shippingTotal) : "Free"}</dd></div>
-          <div className="flex justify-between border-t border-line pt-2 text-base font-bold"><dt>Total paid</dt><dd>{inr(order.grandTotal)}</dd></div>
+          <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatMoney(order.subtotal)}</dd></div>
+          <div className="flex justify-between"><dt>Delivery</dt><dd>{order.shippingTotal ? formatMoney(order.shippingTotal) : "Free"}</dd></div>
+          <div className="flex justify-between border-t border-line pt-2 text-base font-bold"><dt>Total paid</dt><dd>{formatMoney(order.grandTotal)}</dd></div>
         </dl>
         <div className="mt-6 grid gap-6 text-sm text-ink sm:grid-cols-2">
           <div><h2 className="mb-1 font-bold">Delivering to</h2><p>{a.fullName}<br />{a.line1}{a.line2 ? `, ${a.line2}` : ""}<br />{a.city}, {a.state} {a.postalCode}<br />{a.phone}</p></div>

@@ -132,6 +132,7 @@ const productSchema = new Schema(
     subtitle: String,
     description: String,
     shortDescription: String,
+    videoUrl: String, // YouTube watch URL (src/lib/youtube.ts): product-page video and its QR code
     status: { type: String, enum: PRODUCT_STATUS, default: "DRAFT" },
     // ── B2B can catalogue (all optional; legacy product fields above/below are left untouched) ──
     productCode: String, // unique when present

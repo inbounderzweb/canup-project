@@ -2,13 +2,15 @@
 
 import Image from "@/components/store/store-image";
 import { usePathname, useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ImageDTO, ProductDetailDTO } from "@/lib/catalogue-types";
-import { discountPercent, rupees } from "@/lib/catalogue-types";
+import { discountPercent } from "@/lib/catalogue-types";
 import { useCart } from "./cart-context";
 import { WishlistButton } from "./wishlist-button";
 import { CheckIcon, ChevronLeft, ChevronRight, CloseIcon, ShieldIcon, TruckIcon } from "./icons";
 import { FREE_DELIVERY_ABOVE, categoryLabel } from "./site-config";
+import { ProductStage } from "./product-stage";
+import { formatMoney } from "@/lib/currency";
 
 // Fixed copy shown on every product page (the store's own marketing/spec text).
 const FEATURES = ["Wholesale pricing", "Quantity-based discounts", "Custom options available", "Reliable bulk supply"];
@@ -19,7 +21,6 @@ const ABOUT = [
   "Recyclable materials",
   "Available in multiple sizes and finishes",
 ];
-const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
 export function ProductView({ product: p, initialVariantId }: { product: ProductDetailDTO; initialVariantId: string | null }) {
   const router = useRouter();
@@ -29,6 +30,16 @@ export function ProductView({ product: p, initialVariantId }: { product: Product
   const [qty, setQty] = useState(1);
   const [index, setIndex] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
+  // Phones: once the buy buttons scroll out of view (upwards), a slim bar with price + Add to cart slides up.
+  const buyRef = useRef<HTMLDivElement>(null);
+  const [showBar, setShowBar] = useState(false);
+  useEffect(() => {
+    const el = buyRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setShowBar(!e.isIntersecting && e.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const variant = p.variants.find((v) => v.id === variantId) ?? null;
   // Selected size's own photo first, then the product gallery (deduplicated by URL).
@@ -40,8 +51,8 @@ export function ProductView({ product: p, initialVariantId }: { product: Product
 
   const outOfStock = !variant || !variant.inStock;
   const off = variant ? discountPercent(variant.regularPrice, variant.salePrice) : 0;
-  const unitSale = variant ? rupees(variant.salePrice) : 0;
-  const unitRegular = variant ? rupees(variant.regularPrice) : 0;
+  const unitSale = variant ? variant.salePrice : 0; // cents
+  const unitRegular = variant ? variant.regularPrice : 0;
   const save = unitRegular - unitSale;
 
   const selectVariant = (id: string) => {
@@ -66,11 +77,11 @@ export function ProductView({ product: p, initialVariantId }: { product: Product
       <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:gap-14">
         {/* Gallery */}
         <div className="flex min-w-0 flex-col gap-4 md:sticky md:top-28 md:self-start">
-          <div className="group relative aspect-square w-full overflow-hidden rounded-[10px] border border-line bg-surface">
+          <ProductStage className="group aspect-square w-full rounded-[10px] border border-line" mark="h-[64%]!">
             {current ? (
               <button type="button" onClick={() => setFullscreen(true)} className="relative h-full w-full cursor-zoom-in" aria-label="Open image in full screen">
                 <Image key={current.url} src={current.url} alt={p.name} fill loading="eager" fetchPriority="high" sizes="(min-width:1440px) 690px, (min-width:768px) 48vw, 100vw"
-                  className="image-slide-in object-cover transition-transform duration-500 ease-out md:group-hover:scale-105" />
+                  className="image-slide-in object-contain px-[12%] pt-[7%] pb-[11%] drop-shadow-[0_14px_24px_rgb(0_0_0/0.2)] transition-transform duration-500 ease-out md:group-hover:scale-[1.04]" />
               </button>
             ) : (
               <div className="grid h-full w-full place-items-center text-sm text-muted">No image available</div>
@@ -86,13 +97,13 @@ export function ProductView({ product: p, initialVariantId }: { product: Product
                 </button>
               </>
             )}
-          </div>
+          </ProductStage>
           {images.length > 1 && (
             <div className="no-scrollbar flex snap-x gap-3 overflow-x-auto">
               {images.map((img, i) => (
                 <button key={img.url} type="button" onClick={() => setIndex(i)} aria-label={`Show image ${i + 1}`} aria-current={i === index}
-                  className={`relative h-20 w-20 shrink-0 snap-start overflow-hidden rounded-md border-2 bg-surface transition-colors md:h-24 md:w-24 ${i === index ? "border-navy" : "border-transparent hover:border-line-strong"}`}>
-                  <Image src={img.url} alt="" fill sizes="96px" className="object-cover" />
+                  className={`product-stage h-20 w-20 shrink-0 snap-start overflow-hidden rounded-md border-2 transition-colors md:h-24 md:w-24 ${i === index ? "border-navy" : "border-transparent hover:border-line-strong"}`}>
+                  <Image src={img.url} alt="" fill sizes="96px" className="object-contain p-1.5" />
                 </button>
               ))}
             </div>
@@ -112,13 +123,13 @@ export function ProductView({ product: p, initialVariantId }: { product: Product
 
           {variant && (
             <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="text-[30px] leading-none font-bold text-ink md:text-[34px]">{inr(unitSale * qty)}</span>
-              {off > 0 && <span className="text-[18px] text-muted line-through">{inr(unitRegular * qty)}</span>}
+              <span className="text-[30px] leading-none font-bold text-ink md:text-[34px]">{formatMoney(unitSale * qty)}</span>
+              {off > 0 && <span className="text-[18px] text-muted line-through">{formatMoney(unitRegular * qty)}</span>}
               {off > 0 && <span className="bg-accent px-2 py-1 text-[12px] leading-none font-bold text-snow">-{off}%</span>}
             </div>
           )}
           <p className="mt-2 text-[13px] text-muted">
-            Inclusive of all taxes.{save > 0 ? <span className="font-semibold text-sale"> You save {inr(save * qty)}.</span> : null}
+            Inclusive of all taxes.{save > 0 ? <span className="font-semibold text-sale"> You save {formatMoney(save * qty)}.</span> : null}
           </p>
 
           <ul className="mt-6 grid grid-cols-1 gap-2.5 border-y border-line py-5 sm:grid-cols-2">
@@ -131,45 +142,45 @@ export function ProductView({ product: p, initialVariantId }: { product: Product
 
           <fieldset className="mt-6">
             <legend className="mb-3 text-[15px] font-semibold text-ink">Size: <span className="font-normal text-body">{variant?.label ?? "Select"}</span></legend>
-            <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:gap-3" role="radiogroup" aria-label="Size">
+            <div className="no-scrollbar -mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:gap-3 sm:overflow-visible sm:px-0" role="radiogroup" aria-label="Size">
               {p.variants.map((v) => {
                 const vOff = discountPercent(v.regularPrice, v.salePrice);
                 const selected = v.id === variantId;
                 return (
                   <button key={v.id} type="button" role="radio" aria-checked={selected} onClick={() => selectVariant(v.id)}
-                    className={`relative min-w-0 rounded-full border px-2 py-3 text-center sm:min-w-[92px] sm:px-4 text-[15px] transition-colors ${selected ? "border-navy bg-navy text-white" : "border-line bg-white text-ink hover:border-navy"} ${v.inStock ? "" : "text-muted line-through opacity-70"}`}>
-                    <span className="block font-semibold">{v.label}</span>
-                    <span className={`block text-[12px] ${selected ? "text-white/75" : "text-muted"}`}>₹{rupees(v.salePrice).toLocaleString("en-IN")}{vOff > 0 ? ` · ${vOff}% off` : ""}</span>
+                    className={`relative shrink-0 snap-start whitespace-nowrap rounded-full border px-4 py-2 text-left text-[14px] transition-colors sm:px-5 sm:py-2.5 sm:text-[15px] ${selected ? "border-navy bg-navy text-white" : "border-line bg-white text-ink hover:border-navy"} ${v.inStock ? "" : "text-muted line-through opacity-70"}`}>
+                    <span className="font-semibold">{v.label}</span>
+                    <span className={`ml-2 text-[13px] ${selected ? "text-white/75" : "text-muted"}`}>{formatMoney(v.salePrice)}{vOff > 0 ? ` · ${vOff}% off` : ""}</span>
                   </button>
                 );
               })}
             </div>
           </fieldset>
 
-          <p className={`mt-5 text-[14px] font-semibold ${outOfStock ? "text-sale" : "text-[#2e7d32]"}`} role="status">
+          <p className={`mt-4 text-[14px] font-semibold sm:mt-5 ${outOfStock ? "text-sale" : "text-[#2e7d32]"}`} role="status">
             {outOfStock ? "Out of stock" : "In stock"}
           </p>
 
-          <div className="mt-4">
-            <p className="mb-2 text-[15px] font-semibold text-ink">Quantity</p>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <div className="flex h-12 w-full items-center justify-between rounded-full border border-line sm:w-[132px]">
-                <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} className="grid h-full w-11 place-items-center text-xl text-body hover:text-ink" aria-label="Decrease quantity">−</button>
+          <div ref={buyRef} className="mt-3 sm:mt-4">
+            <p className="mb-2 hidden text-[15px] font-semibold text-ink sm:block">Quantity</p>
+            <div className="flex gap-2 sm:gap-3">
+              <div className="flex h-11 w-[112px] shrink-0 items-center justify-between rounded-full border border-line sm:h-12 sm:w-[132px]" role="group" aria-label="Quantity">
+                <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} className="grid h-full w-10 place-items-center text-xl text-body hover:text-ink sm:w-11" aria-label="Decrease quantity">−</button>
                 <span className="min-w-8 text-center text-[16px] font-semibold" aria-live="polite">{qty}</span>
-                <button type="button" onClick={() => setQty((q) => Math.min(99, q + 1))} className="grid h-full w-11 place-items-center text-xl text-body hover:text-ink" aria-label="Increase quantity">+</button>
+                <button type="button" onClick={() => setQty((q) => Math.min(99, q + 1))} className="grid h-full w-10 place-items-center text-xl text-body hover:text-ink sm:w-11" aria-label="Increase quantity">+</button>
               </div>
-              <button type="button" disabled={outOfStock} onClick={addToCart} className="btn btn-outline flex-1">
+              <button type="button" disabled={outOfStock} onClick={addToCart} className="btn btn-outline flex-1 max-sm:min-h-11! max-sm:px-4! max-sm:text-[14px]!">
                 {outOfStock ? "Out of stock" : "Add to cart"}
               </button>
             </div>
-            <button type="button" disabled={outOfStock} onClick={() => { addToCart(); setOpen(true); }} className="btn btn-accent mt-3 w-full">
+            <button type="button" disabled={outOfStock} onClick={() => { addToCart(); setOpen(true); }} className="btn btn-accent mt-2.5 w-full max-sm:min-h-11! max-sm:text-[14px]! sm:mt-3">
               Buy it now
             </button>
           </div>
 
           <ul className="mt-6 grid gap-3 bg-surface p-5 text-[14px] text-body sm:grid-cols-2">
             <li className="flex items-center gap-3"><TruckIcon className="h-6 w-6 shrink-0 text-navy" />Free delivery on orders over {FREE_DELIVERY_ABOVE}</li>
-            <li className="flex items-center gap-3"><ShieldIcon className="h-6 w-6 shrink-0 text-navy" />Secure checkout with Razorpay</li>
+            <li className="flex items-center gap-3"><ShieldIcon className="h-6 w-6 shrink-0 text-navy" />Secure checkout</li>
           </ul>
 
           <div className="mt-8 divide-y divide-line border-y border-line">
@@ -202,6 +213,21 @@ export function ProductView({ product: p, initialVariantId }: { product: Product
               </dl>
             </Section>
           </div>
+        </div>
+      </div>
+
+      {/* Phones: sticky buy bar once the main buttons are scrolled past */}
+      <div aria-hidden={!showBar} inert={!showBar}
+        className={`buy-bar fixed inset-x-0 bottom-0 z-[45] border-t border-line bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgb(0_0_0/0.08)] backdrop-blur transition-transform duration-300 ease-out lg:hidden ${showBar ? "translate-y-0" : "translate-y-full"}`}
+        data-show={showBar || undefined}>
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13px] text-muted">{p.name}{variant?.label ? ` · ${variant.label}` : ""}</p>
+            <p className="font-heading text-[18px] leading-tight font-bold text-ink">{formatMoney(unitSale * qty)}{qty > 1 && <span className="ml-1 text-[12px] font-normal text-muted">({qty} × {formatMoney(unitSale)})</span>}</p>
+          </div>
+          <button type="button" disabled={outOfStock} onClick={addToCart} className="btn btn-accent min-h-11! shrink-0 px-5! text-[14px]!">
+            {outOfStock ? "Out of stock" : "Add to cart"}
+          </button>
         </div>
       </div>
 

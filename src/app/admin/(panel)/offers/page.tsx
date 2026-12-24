@@ -42,7 +42,7 @@ export default async function OffersPage({ searchParams }: PageProps<"/admin/off
   const filtered = !!(q || status);
   return (
     <>
-      <PageHeader title="Offers" subtitle={`${total.toLocaleString("en-IN")} ${filtered ? "matching " : ""}Buy X Get Y offers, configured per product variant.`} actions={<Link href="/admin/offers/new" className={button("primary")}>New offer</Link>} />
+      <PageHeader title="Offers" subtitle={`${total.toLocaleString("en-US")} ${filtered ? "matching " : ""}Buy X Get Y offers, configured per product variant.`} actions={<Link href="/admin/offers/new" className={button("primary")}>New offer</Link>} />
       <form className="mb-4 flex flex-wrap gap-2" role="search">
         <input name="q" defaultValue={q} placeholder="Search offer name" aria-label="Search offers" className={`${inputCls} max-w-xs`} />
         <select name="status" defaultValue={status} aria-label="Status" className={`${inputCls} !w-auto`}><option value="">All statuses</option><option value="live">Live</option><option value="scheduled">Scheduled</option><option value="expired">Expired</option><option value="disabled">Disabled</option></select>

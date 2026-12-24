@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Badge, Card, PageHeader, Pagination, Table, button, formatDate, formatINR, inputCls } from "@/components/admin/ui";
+import { Badge, Card, PageHeader, Pagination, Table, button, formatDate, formatMoney, inputCls } from "@/components/admin/ui";
 import { requireAdminPage } from "@/server/auth/guard";
 import { db } from "@/server/db";
 import { Order } from "@/server/models";
@@ -25,7 +25,7 @@ function Breakdown({ title, rows, label }: { title: string; rows: Bucket[]; labe
         <ul className="divide-y divide-a-border text-sm">
           {rows.map((r) => (
             <li key={String(r._id)} className="px-4 py-2">
-              <div className="flex justify-between gap-3"><span className="truncate">{label ? label(r._id) : pretty(r._id)}</span><span className="whitespace-nowrap font-medium">{formatINR(r.revenue)} <span className="font-normal text-a-muted">· {r.orders}</span></span></div>
+              <div className="flex justify-between gap-3"><span className="truncate">{label ? label(r._id) : pretty(r._id)}</span><span className="whitespace-nowrap font-medium">{formatMoney(r.revenue)} <span className="font-normal text-a-muted">· {r.orders}</span></span></div>
               <div className="mt-1 h-1.5 rounded bg-a-raised"><div className="h-1.5 rounded bg-a-accent" style={{ width: `${Math.max(2, (r.revenue / max) * 100)}%` }} /></div>
             </li>
           ))}
@@ -60,7 +60,7 @@ export default async function SalesReportPage({ searchParams }: PageProps<"/admi
 
   return (
     <>
-      <PageHeader title="Sales report" subtitle={`${periodLabel} · ${t.orders.toLocaleString("en-IN")} orders · ${f.status === "all" ? "every status" : f.status ? pretty(f.status) : "excludes pending, cancelled & refunded"}`}
+      <PageHeader title="Sales report" subtitle={`${periodLabel} · ${t.orders.toLocaleString("en-US")} orders · ${f.status === "all" ? "every status" : f.status ? pretty(f.status) : "excludes pending, cancelled & refunded"}`}
         actions={<div className="flex gap-2"><a href={exportUrl} className={button("secondary")}>Export CSV</a><Link href="/admin/reports" className={button("secondary")}>All reports</Link></div>} />
 
       <nav className="mb-3 flex flex-wrap gap-2" aria-label="Quick date range">
@@ -78,8 +78,8 @@ export default async function SalesReportPage({ searchParams }: PageProps<"/admi
         <select name="customer" defaultValue={f.customer} aria-label="Customer type" className={sel}><option value="">Guests & registered</option><option value="registered">Registered only</option><option value="guest">Guest checkout only</option></select>
         <select name="source" defaultValue={f.source} aria-label="Source" className={sel}><option value="">New & imported orders</option><option value="new">New site only</option><option value="legacy">Imported (old site)</option></select>
         <select name="coupon" defaultValue={["", "any", "none"].includes(f.coupon) ? f.coupon : ""} aria-label="Coupon" className={sel}><option value="">Any coupon use</option><option value="any">Used a coupon</option><option value="none">No coupon</option></select>
-        <input name="min" defaultValue={f.min} inputMode="decimal" placeholder="Min ₹" aria-label="Minimum order value" className={`${inputCls} max-w-[6rem]`} />
-        <input name="max" defaultValue={f.max} inputMode="decimal" placeholder="Max ₹" aria-label="Maximum order value" className={`${inputCls} max-w-[6rem]`} />
+        <input name="min" defaultValue={f.min} inputMode="decimal" placeholder="Min $" aria-label="Minimum order value" className={`${inputCls} max-w-[6rem]`} />
+        <input name="max" defaultValue={f.max} inputMode="decimal" placeholder="Max $" aria-label="Maximum order value" className={`${inputCls} max-w-[6rem]`} />
         <select name="group" defaultValue={f.group} aria-label="Group trend by" className={sel}>{GROUPS.map((g) => <option key={g} value={g}>By {g}</option>)}</select>
         {size !== DEFAULT_PAGE_SIZE && <input type="hidden" name="size" value={size} />}
         <button className={button("primary")}>Apply filters</button>
@@ -87,21 +87,21 @@ export default async function SalesReportPage({ searchParams }: PageProps<"/admi
       </form>
 
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Total sales" value={formatINR(t.gross)} hint="Order totals incl. shipping & tax" />
-        <Stat label="Orders" value={t.orders.toLocaleString("en-IN")} hint={`${t.units.toLocaleString("en-IN")} units sold`} />
-        <Stat label="Average order value" value={formatINR(t.orders ? Math.round(t.gross / t.orders) : 0)} />
-        <Stat label="Unique customers" value={sum.customers.toLocaleString("en-IN")} />
-        <Stat label="Product subtotal" value={formatINR(t.subtotal)} />
-        <Stat label="Discounts given" value={formatINR(t.discount)} hint={t.subtotal ? `${((t.discount / t.subtotal) * 100).toFixed(1)}% of subtotal` : undefined} />
-        <Stat label="Shipping + packing" value={formatINR(t.shipping + t.packing)} />
-        <Stat label="Tax" value={formatINR(t.tax)} />
+        <Stat label="Total sales" value={formatMoney(t.gross)} hint="Order totals incl. shipping & tax" />
+        <Stat label="Orders" value={t.orders.toLocaleString("en-US")} hint={`${t.units.toLocaleString("en-US")} units sold`} />
+        <Stat label="Average order value" value={formatMoney(t.orders ? Math.round(t.gross / t.orders) : 0)} />
+        <Stat label="Unique customers" value={sum.customers.toLocaleString("en-US")} />
+        <Stat label="Product subtotal" value={formatMoney(t.subtotal)} />
+        <Stat label="Discounts given" value={formatMoney(t.discount)} hint={t.subtotal ? `${((t.discount / t.subtotal) * 100).toFixed(1)}% of subtotal` : undefined} />
+        <Stat label="Shipping + packing" value={formatMoney(t.shipping + t.packing)} />
+        <Stat label="Tax" value={formatMoney(t.tax)} />
       </div>
 
       <Card title={`Sales by ${f.group}`} className="mb-4">
         {sum.trend.length === 0 ? <p className="p-4 text-sm text-a-muted">No orders match these filters.</p> : (
           <div className="max-h-96 overflow-auto"><table className="w-full text-left text-sm"><thead className="sticky top-0 bg-a-surface text-xs uppercase tracking-wide text-a-muted"><tr><th className="px-4 py-2">{f.group === "week" ? "Week starting" : f.group === "month" ? "Month" : "Date"}</th><th className="px-2">Orders</th><th className="px-2">Units</th><th className="px-2 text-right">Sales</th><th className="w-1/3 px-4" /></tr></thead>
             <tbody className="divide-y divide-a-border">{[...sum.trend].reverse().map((b) => (
-              <tr key={String(b._id)}><td className="px-4 py-1.5">{b._id}</td><td className="px-2">{b.orders}</td><td className="px-2">{b.units}</td><td className="px-2 text-right font-medium">{formatINR(b.revenue)}</td><td className="px-4"><div className="h-2 rounded bg-a-raised"><div className="h-2 rounded bg-a-accent" style={{ width: `${Math.max(2, (b.revenue / trendMax) * 100)}%` }} /></div></td></tr>
+              <tr key={String(b._id)}><td className="px-4 py-1.5">{b._id}</td><td className="px-2">{b.orders}</td><td className="px-2">{b.units}</td><td className="px-2 text-right font-medium">{formatMoney(b.revenue)}</td><td className="px-4"><div className="h-2 rounded bg-a-raised"><div className="h-2 rounded bg-a-accent" style={{ width: `${Math.max(2, (b.revenue / trendMax) * 100)}%` }} /></div></td></tr>
             ))}</tbody></table></div>
         )}
       </Card>
@@ -110,7 +110,7 @@ export default async function SalesReportPage({ searchParams }: PageProps<"/admi
         <Card title="Top products">
           {sum.topProducts.length === 0 ? <p className="p-4 text-sm text-a-muted">No data.</p> : (
             <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-xs uppercase tracking-wide text-a-muted"><tr><th className="px-4 py-2">Product</th><th className="px-2">Units</th><th className="px-4 text-right">Sales</th></tr></thead>
-              <tbody className="divide-y divide-a-border">{sum.topProducts.map((p) => <tr key={p._id}><td className="px-4 py-1.5">{p.name}<span className="block text-xs text-a-muted">{p.sku}</span></td><td className="px-2">{p.units}</td><td className="px-4 text-right font-medium">{formatINR(p.revenue)}</td></tr>)}</tbody></table></div>
+              <tbody className="divide-y divide-a-border">{sum.topProducts.map((p) => <tr key={p._id}><td className="px-4 py-1.5">{p.name}<span className="block text-xs text-a-muted">{p.sku}</span></td><td className="px-2">{p.units}</td><td className="px-4 text-right font-medium">{formatMoney(p.revenue)}</td></tr>)}</tbody></table></div>
           )}
         </Card>
         <Breakdown title="By state (top 15)" rows={sum.byState} label={(s) => s || "Unknown"} />
@@ -119,7 +119,7 @@ export default async function SalesReportPage({ searchParams }: PageProps<"/admi
         {sum.byCoupon.length > 0 && <Breakdown title="By coupon (top 10)" rows={sum.byCoupon} label={(s) => s ?? "—"} />}
       </div>
 
-      <h2 className="mb-2 text-sm font-semibold">Orders ({t.orders.toLocaleString("en-IN")})</h2>
+      <h2 className="mb-2 text-sm font-semibold">Orders ({t.orders.toLocaleString("en-US")})</h2>
       <Table head={[{ label: "Order", sort: "order" }, { label: "Customer", sort: "customer" }, "State", "Units", "Coupon", { label: "Status", sort: "status" }, { label: "Payment", sort: "payment" }, { label: "Total", sort: "total" }, { label: "Placed", sort: "placed" }]}
         sort={{ key: sort.key, dir: sort.dir }} sortHref={(key, dir) => url({ sort: key, dir, page: undefined })} empty={rows.length ? undefined : "No orders match these filters."}>
         {rows.map((o) => (
@@ -131,7 +131,7 @@ export default async function SalesReportPage({ searchParams }: PageProps<"/admi
             <td className="text-a-muted">{o.couponCode ?? "—"}</td>
             <td><Badge tone={tone(o.status)}>{pretty(o.status)}</Badge></td>
             <td className="text-a-muted">{pretty(o.paymentStatus)}</td>
-            <td className="font-medium">{formatINR(o.grandTotal)}</td>
+            <td className="font-medium">{formatMoney(o.grandTotal)}</td>
             <td className="whitespace-nowrap text-a-muted">{formatDate(o.placedAt)}</td>
           </tr>
         ))}

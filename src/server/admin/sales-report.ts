@@ -39,13 +39,13 @@ export type SalesFilters = {
 export function parseSalesFilters(sp: SP): SalesFilters {
   const range = one(sp.range);
   const p = presetRange(range);
-  const rupee = (v: string) => (/^\d{1,9}(\.\d{1,2})?$/.test(v) ? v : "");
+  const amount = (v: string) => (/^\d{1,9}(\.\d{1,2})?$/.test(v) ? v : "");
   const group = one(sp.group);
   return {
     range: p || range === "all" ? range : one(sp.from) || one(sp.to) ? "custom" : "30d",
     from: p?.from ?? (range === "all" ? "" : one(sp.from)), to: p?.to ?? (range === "all" ? "" : one(sp.to)),
     status: one(sp.status), payment: one(sp.payment), method: one(sp.method).slice(0, 30), source: one(sp.source), customer: one(sp.customer),
-    state: one(sp.state).slice(0, 60), coupon: one(sp.coupon).trim().slice(0, 40), min: rupee(one(sp.min)), max: rupee(one(sp.max)),
+    state: one(sp.state).slice(0, 60), coupon: one(sp.coupon).trim().slice(0, 40), min: amount(one(sp.min)), max: amount(one(sp.max)),
     product: one(sp.product).trim().slice(0, 60), q: one(sp.q).trim().slice(0, 60), group: (GROUPS as readonly string[]).includes(group) ? (group as Group) : "day",
   };
 }

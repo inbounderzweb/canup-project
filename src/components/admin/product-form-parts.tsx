@@ -7,8 +7,10 @@ import { uploadFiles, type UploadItem } from "./media/upload";
 import { thumb } from "@/lib/cloudinary-loader";
 import { CAN_TYPES, UNIT_LABEL, tierProblems, unitPriceForQty, STOCK_STATUS, type Tier } from "@/server/catalogue/can-config";
 import type { ProductFormData, TierForm, VariantForm } from "@/server/admin/product-form-types";
+import { formatMoney } from "@/lib/currency";
 
-export const inr = (rupees: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(rupees);
+/** A plain amount typed in the form (whole dollars, may have cents) as a price label. */
+export const formatUnits = (dollars: number) => formatMoney(Math.round(dollars * 100));
 
 /** Collapsible section. Stays mounted when closed so field state and validation survive. */
 export function Section({ id, title, description, errors = 0, defaultOpen = true, children }: { id: string; title: string; description?: string; errors?: number; defaultOpen?: boolean; children: ReactNode }) {
@@ -73,7 +75,7 @@ export function ChipInput({ value, onChange, disabled, placeholder, id }: { valu
   );
 }
 
-/** Bulk pricing tier editor. Prices/qty are plain numbers in rupees; validation messages render next to each row. */
+/** Bulk pricing tier editor. Prices/qty are plain numbers in dollars; validation messages render next to each row. */
 export function TierEditor({ tiers, onChange, basePrice, moq, disabled, serverErrors }: { tiers: TierForm[]; onChange: (t: TierForm[]) => void; basePrice: number; moq: number; disabled?: boolean; serverErrors?: Record<string, string> }) {
   const problems = tierProblems(tiers as Tier[], { moq, basePrice: basePrice > 0 ? basePrice : undefined });
   const msgs = (i: number) => problems.filter((p) => p.index === i).map((p) => p.message);
@@ -87,7 +89,7 @@ export function TierEditor({ tiers, onChange, basePrice, moq, disabled, serverEr
       {tiers.length > 0 && (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[480px] text-sm">
-            <thead className="text-left text-xs text-a-muted"><tr><th className="pb-1 pr-2 font-medium">From qty</th><th className="pb-1 pr-2 font-medium">To qty <span className="font-normal">(blank = and above)</span></th><th className="pb-1 pr-2 font-medium">Price / unit (₹)</th><th /></tr></thead>
+            <thead className="text-left text-xs text-a-muted"><tr><th className="pb-1 pr-2 font-medium">From qty</th><th className="pb-1 pr-2 font-medium">To qty <span className="font-normal">(blank = and above)</span></th><th className="pb-1 pr-2 font-medium">Price / unit ($)</th><th /></tr></thead>
             <tbody>
               {tiers.map((t, i) => (
                 <tr key={i} className="align-top">
@@ -242,12 +244,12 @@ export function Preview({ f, image }: { f: ProductFormData; image?: string }) {
         {f.shortDescription && <p className="mt-1 line-clamp-2 text-xs text-a-muted">{f.shortDescription}</p>}
       </div>
       {f.b2b.customQuoteRequired ? <p className="font-medium text-a-fg">Price on request</p> : (
-        <p className="text-a-fg"><span className="text-lg font-semibold">{base > 0 ? inr(best) : "₹ —"}</span> <span className="text-xs text-a-muted">/ {UNIT_LABEL[f.b2b.unit].toLowerCase()}{tiers.length > 0 && best < base ? " (from)" : ""}</span></p>
+        <p className="text-a-fg"><span className="text-lg font-semibold">{base > 0 ? formatUnits(best) : "$ —"}</span> <span className="text-xs text-a-muted">/ {UNIT_LABEL[f.b2b.unit].toLowerCase()}{tiers.length > 0 && best < base ? " (from)" : ""}</span></p>
       )}
-      <p className="text-xs text-a-muted">MOQ: <b className="text-a-fg">{moq.toLocaleString("en-IN")}</b> {UNIT_LABEL[f.b2b.unit].toLowerCase()}s{f.b2b.gstRate != null && ` · GST ${f.b2b.gstRate}% ${f.b2b.priceIncludesGst ? "incl." : "extra"}`}</p>
+      <p className="text-xs text-a-muted">MOQ: <b className="text-a-fg">{moq.toLocaleString("en-US")}</b> {UNIT_LABEL[f.b2b.unit].toLowerCase()}s{f.b2b.gstRate != null && ` · GST ${f.b2b.gstRate}% ${f.b2b.priceIncludesGst ? "incl." : "extra"}`}</p>
       {tiers.length > 0 && (
         <table className="w-full text-xs"><thead className="text-left text-a-muted"><tr><th className="py-1 font-medium">Quantity</th><th className="py-1 text-right font-medium">Price / unit</th></tr></thead>
-          <tbody className="divide-y divide-a-border">{tiers.map((t, i) => <tr key={i}><td className="py-1">{t.minQty.toLocaleString("en-IN")}{t.maxQty == null ? "+" : `–${t.maxQty.toLocaleString("en-IN")}`}</td><td className="py-1 text-right">{inr(t.price)}</td></tr>)}</tbody></table>
+          <tbody className="divide-y divide-a-border">{tiers.map((t, i) => <tr key={i}><td className="py-1">{t.minQty.toLocaleString("en-US")}{t.maxQty == null ? "+" : `–${t.maxQty.toLocaleString("en-US")}`}</td><td className="py-1 text-right">{formatUnits(t.price)}</td></tr>)}</tbody></table>
       )}
       <div className="flex flex-wrap gap-1.5">
         <Badge tone={status === "IN_STOCK" ? "ok" : status === "LOW_STOCK" ? "warn" : "danger"}>{status === "IN_STOCK" ? "In stock" : status === "LOW_STOCK" ? "Low stock" : "Out of stock"}</Badge>

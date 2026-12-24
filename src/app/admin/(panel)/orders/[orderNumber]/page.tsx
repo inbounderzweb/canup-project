@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Types } from "mongoose";
 import type { Shipment } from "@/server/shipping/tracking/shipments";
-import { Badge, Card, PageHeader, Table, formatDate, formatINR } from "@/components/admin/ui";
+import { Badge, Card, PageHeader, Table, formatDate, formatMoney } from "@/components/admin/ui";
 import { OrderActions } from "@/components/admin/order-actions";
 import { isLegacyOrderNumber, isViewableOrderNumber } from "@/lib/order-number";
 import { allowedNext } from "@/server/commerce/order-flow";
@@ -40,14 +40,14 @@ export default async function OrderDetail({ params }: PageProps<"/admin/orders/[
         <div className="space-y-5 lg:col-span-2">
           <Card title="Items">
             <Table head={["Item", "SKU", "Qty", "Price", "Total"]}>
-              {o.items.map((i, k) => <tr key={k}><td className="font-medium">{i.productName} <span className="text-a-muted">· {i.variantLabel}</span></td><td className="font-mono text-xs">{i.sku}</td><td>{i.quantity}{!!i.freeQuantity && <span className="text-a-ok"> + {i.freeQuantity} free</span>}{i.offer && !!i.freeQuantity && <span className="block text-xs text-a-muted">{i.offer.label} · {i.offer.pricingBasis.toLowerCase()} basis · saved {formatINR(i.offer.savedAmount)}</span>}</td><td>{formatINR(i.unitSalePrice)}</td><td>{formatINR(i.lineTotal)}</td></tr>)}
+              {o.items.map((i, k) => <tr key={k}><td className="font-medium">{i.productName} <span className="text-a-muted">· {i.variantLabel}</span></td><td className="font-mono text-xs">{i.sku}</td><td>{i.quantity}{!!i.freeQuantity && <span className="text-a-ok"> + {i.freeQuantity} free</span>}{i.offer && !!i.freeQuantity && <span className="block text-xs text-a-muted">{i.offer.label} · {i.offer.pricingBasis.toLowerCase()} basis · saved {formatMoney(i.offer.savedAmount)}</span>}</td><td>{formatMoney(i.unitSalePrice)}</td><td>{formatMoney(i.lineTotal)}</td></tr>)}
             </Table>
             <dl className="ml-auto mt-4 max-w-xs space-y-1 text-sm">
-              <div className="flex justify-between"><dt className="text-a-muted">Subtotal</dt><dd>{formatINR(o.subtotal)}</dd></div>
-              {o.discountTotal > 0 && <div className="flex justify-between"><dt className="text-a-muted">Discount</dt><dd>−{formatINR(o.discountTotal)}</dd></div>}
-              <div className="flex justify-between"><dt className="text-a-muted">Delivery ({o.shippingMethodName})</dt><dd>{formatINR(o.shippingTotal)}</dd></div>
-              <div className="flex justify-between border-t border-a-border pt-1 text-base font-semibold"><dt>Total</dt><dd>{formatINR(o.grandTotal)}</dd></div>
-              {refunded > 0 && <div className="flex justify-between text-a-danger"><dt>Refunded</dt><dd>−{formatINR(refunded)}</dd></div>}
+              <div className="flex justify-between"><dt className="text-a-muted">Subtotal</dt><dd>{formatMoney(o.subtotal)}</dd></div>
+              {o.discountTotal > 0 && <div className="flex justify-between"><dt className="text-a-muted">Discount</dt><dd>−{formatMoney(o.discountTotal)}</dd></div>}
+              <div className="flex justify-between"><dt className="text-a-muted">Delivery ({o.shippingMethodName})</dt><dd>{formatMoney(o.shippingTotal)}</dd></div>
+              <div className="flex justify-between border-t border-a-border pt-1 text-base font-semibold"><dt>Total</dt><dd>{formatMoney(o.grandTotal)}</dd></div>
+              {refunded > 0 && <div className="flex justify-between text-a-danger"><dt>Refunded</dt><dd>−{formatMoney(refunded)}</dd></div>}
             </dl>
           </Card>
           <Card title="Timeline">
@@ -63,7 +63,7 @@ export default async function OrderDetail({ params }: PageProps<"/admin/orders/[
           <Card title="Ship to"><p className="text-sm">{a.fullName}<br />{a.line1}{a.line2 ? `, ${a.line2}` : ""}{a.landmark ? ` (${a.landmark})` : ""}<br />{a.city}, {a.state} {a.postalCode}<br />{a.phone}</p>{o.customerNote && <p className="mt-2 text-xs text-a-muted">Note: {o.customerNote}</p>}</Card>
           <Card title="Payment">
             {pay ? <dl className="space-y-1 text-sm"><div className="flex justify-between"><dt className="text-a-muted">Gateway</dt><dd>Razorpay</dd></div><div className="flex justify-between"><dt className="text-a-muted">Method</dt><dd>{pay.method ?? "—"}{pay.methodDetail ? ` · ${pay.methodDetail}` : ""}</dd></div><div className="flex justify-between gap-2"><dt className="text-a-muted">Payment id</dt><dd className="truncate font-mono text-xs">{pay.providerPaymentId ?? "—"}</dd></div>{pay.failureReason && <p className="text-xs text-a-danger">{pay.failureReason}</p>}</dl> : <p className="text-sm text-a-muted">No payment record.</p>}
-            {refunds.length > 0 && <ul className="mt-3 space-y-1 border-t border-a-border pt-3 text-xs">{refunds.map((r, i) => <li key={i} className="flex justify-between"><span>{formatINR(r.amount)} · {r.status.toLowerCase()}{r.reason ? ` · ${r.reason}` : ""}</span><span className="text-a-muted">{formatDate(r.createdAt)}</span></li>)}</ul>}
+            {refunds.length > 0 && <ul className="mt-3 space-y-1 border-t border-a-border pt-3 text-xs">{refunds.map((r, i) => <li key={i} className="flex justify-between"><span>{formatMoney(r.amount)} · {r.status.toLowerCase()}{r.reason ? ` · ${r.reason}` : ""}</span><span className="text-a-muted">{formatDate(r.createdAt)}</span></li>)}</ul>}
           </Card>
           {o.shipments?.map((s) => <ShipmentCard key={String(s._id)} orderNumber={o.orderNumber} shipment={s} canWrite={!legacy && admin.permissions.has("orders.write")} />)}
         </div>

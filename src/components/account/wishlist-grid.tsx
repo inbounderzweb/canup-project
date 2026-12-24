@@ -5,10 +5,10 @@ import { useRouter } from "next/navigation";
 import StoreImage from "@/components/store/store-image";
 import { useCart } from "@/components/store/cart-context";
 import { toggleWishlist } from "@/app/actions/customer/account";
-import { inr } from "@/lib/format";
 import type { WishItem } from "@/server/customer/wishlist";
 import { useToast } from "./toast";
 import { btnGhost, btnPrimary } from "./ui";
+import { formatMoney } from "@/lib/currency";
 
 export function WishlistGrid({ items }: { items: WishItem[] }) {
   const cart = useCart(); const toast = useToast(); const router = useRouter(); const [pending, start] = useTransition();
@@ -21,7 +21,7 @@ export function WishlistGrid({ items }: { items: WishItem[] }) {
           <li key={i.productId} className="flex flex-col rounded-2xl border border-line bg-white p-3">
             <Link href={`/products/${i.slug}${i.variantId ? `?variant=${i.variantId}` : ""}`} className="relative block aspect-square overflow-hidden rounded-xl bg-surface">{i.image && <StoreImage src={i.image} alt={i.name} fill sizes="(max-width:640px) 45vw, 240px" className="object-cover" />}</Link>
             <Link href={`/products/${i.slug}${i.variantId ? `?variant=${i.variantId}` : ""}`} className="mt-2 line-clamp-2 font-semibold text-ink">{i.name}</Link>
-            {i.available && i.salePrice != null ? <p className="text-sm text-ink">{inr(i.salePrice)} {i.regularPrice != null && i.regularPrice > i.salePrice && <span className="text-xs text-gray-400 line-through">{inr(i.regularPrice)}</span>}<span className="ml-1 text-xs text-body">{i.variantLabel}</span></p> : <p className="text-sm text-body">No longer sold</p>}
+            {i.available && i.salePrice != null ? <p className="text-sm text-ink">{formatMoney(i.salePrice)} {i.regularPrice != null && i.regularPrice > i.salePrice && <span className="text-xs text-gray-400 line-through">{formatMoney(i.regularPrice)}</span>}<span className="ml-1 text-xs text-body">{i.variantLabel}</span></p> : <p className="text-sm text-body">No longer sold</p>}
             <p className={`text-xs ${buyable ? "text-green-700" : "text-red-700"}`}>{buyable ? "In stock" : i.available ? "Out of stock" : "Unavailable"}</p>
             <div className="mt-3 flex gap-2">
               <button className={`${btnPrimary} flex-1 !px-3`} disabled={!buyable || pending} onClick={() => { cart.add(i.variantId!, 1, i.name); remove(i.productId, "Moved to cart."); }}>Move to cart</button>

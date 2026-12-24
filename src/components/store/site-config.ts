@@ -2,7 +2,12 @@
 
 export const SITE_ASSETS = "/canup/site";
 export const WHATSAPP_URL = "https://wa.me/919019951335";
-export const FREE_DELIVERY_ABOVE = "₹1,099";
+import { formatMoney } from "@/lib/currency";
+
+/** Advertised free-delivery threshold, in cents. The amount checkout actually applies is set per delivery method in
+ * admin (Delivery); keep the two equal. */
+export const FREE_DELIVERY_ABOVE_CENTS = 109_900;
+export const FREE_DELIVERY_ABOVE = formatMoney(FREE_DELIVERY_ABOVE_CENTS);
 
 export const SHOP_LINKS = [
   { label: "Best Sellers", href: "/shop?cat=featured" },

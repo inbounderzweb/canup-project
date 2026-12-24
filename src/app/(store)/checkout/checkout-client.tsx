@@ -11,11 +11,11 @@ import { INDIAN_STATES } from "@/lib/india";
 import { areaSummary, notServiceableMessage, serviceable, type DeliveryArea } from "@/lib/delivery-area";
 import { saveAddressAction } from "@/app/actions/customer/account";
 import type { AddressDTO } from "@/server/customer/addresses";
+import { formatMoney } from "@/lib/currency";
 
 declare global {
   interface Window { Razorpay?: new (o: Record<string, unknown>) => { open(): void; on(ev: string, cb: (r: { error?: { description?: string } }) => void): void } }
 }
-const inr = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: paise % 100 ? 2 : 0 })}`;
 const field = "w-full rounded-md border border-line-strong bg-white px-3 py-2.5 text-[15px] text-ink focus:border-line-strong focus:outline-none focus:ring-2 focus:ring-line-strong/40";
 const label = "mb-1 block text-sm font-bold text-ink";
 
@@ -231,23 +231,23 @@ export function CheckoutClient({ customer, addresses, area }: { customer: { name
           {loading ? <p className="text-sm text-heading">Loading…</p> : (
             <ul className="divide-y divide-line">
               {view.map((l) => (
-                <li key={l.variantId} className="flex justify-between gap-3 py-2.5 text-sm"><span>{l.name} <span className="text-heading">· {l.label} × {l.paidQty}{l.freeQty > 0 && ` + ${l.freeQty} free`}</span>{l.freeQty > 0 && <span className="block text-xs text-[#2e7d32]">{l.offerLabel} – you saved {inr(l.saved)}</span>}{!l.inStock && <span className="ml-1 text-red-700">(out of stock)</span>}</span><span className="font-bold">{inr(l.lineTotal)}</span></li>
+                <li key={l.variantId} className="flex justify-between gap-3 py-2.5 text-sm"><span>{l.name} <span className="text-heading">· {l.label} × {l.paidQty}{l.freeQty > 0 && ` + ${l.freeQty} free`}</span>{l.freeQty > 0 && <span className="block text-xs text-[#2e7d32]">{l.offerLabel} – you saved {formatMoney(l.saved)}</span>}{!l.inStock && <span className="ml-1 text-red-700">(out of stock)</span>}</span><span className="font-bold">{formatMoney(l.lineTotal)}</span></li>
               ))}
             </ul>
           )}
           {quote && !quote.ok && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">{quote.error} <Link href="/shop" className="underline">Back to shop</Link></p>}
           {quote?.ok && (
             <dl className="space-y-1.5 border-t border-line pt-3 text-sm">
-              <div className="flex justify-between"><dt>Subtotal</dt><dd>{inr(quote.subtotal)}</dd></div>
-              <div className="flex justify-between"><dt>Delivery</dt><dd>{quote.shipping === 0 ? "Free" : inr(quote.shipping)}</dd></div>
-              <div className="flex justify-between border-t border-line pt-2 text-base font-bold text-ink"><dt>Total</dt><dd>{inr(quote.total)}</dd></div>
+              <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatMoney(quote.subtotal)}</dd></div>
+              <div className="flex justify-between"><dt>Delivery</dt><dd>{quote.shipping === 0 ? "Free" : formatMoney(quote.shipping)}</dd></div>
+              <div className="flex justify-between border-t border-line pt-2 text-base font-bold text-ink"><dt>Total</dt><dd>{formatMoney(quote.total)}</dd></div>
             </dl>
           )}
           {msg && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">{msg}</p>}
           <button type="submit" disabled={busy || !ready || loading} className="w-full rounded-full bg-navy py-3 text-lg text-white transition hover:bg-navy disabled:cursor-not-allowed disabled:bg-gray-300">
-            {busy ? "Processing…" : quote?.ok ? `Pay ${inr(quote.total)}` : "Pay"}
+            {busy ? "Processing…" : quote?.ok ? `Pay ${formatMoney(quote.total)}` : "Pay"}
           </button>
-          <p className="text-center text-xs text-heading">Secure payment by Razorpay (UPI, cards, netbanking, wallets).</p>
+          <p className="text-center text-xs text-heading">Secure payment by Razorpay. Prices and payment in US dollars.</p>
         </aside>
       </form>
     </div>

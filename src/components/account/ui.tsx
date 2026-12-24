@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import StoreImage from "@/components/store/store-image";
-import { fmtDate, inr } from "@/lib/format";
+import { fmtDate } from "@/lib/format";
 import type { OrderSummary } from "@/server/customer/orders";
+import { formatMoney } from "@/lib/currency";
 
 export const field = "w-full rounded-lg border border-line bg-white px-3 py-2.5 text-ink outline-none focus:border-line-strong disabled:bg-surface disabled:text-[#8a7b72]";
 export const btnPrimary = "inline-flex items-center justify-center rounded-full bg-accent px-6 py-2.5 text-snow transition hover:bg-accent disabled:opacity-60";
@@ -32,7 +33,7 @@ export function OrderCard({ o }: { o: OrderSummary }) {
         <div className="flex -space-x-3">
           {o.thumbs.map((t, i) => <div key={i} className="relative h-14 w-14 overflow-hidden rounded-lg border-2 border-white bg-surface">{t.image && <StoreImage src={t.image} alt={t.name} fill sizes="56px" className="object-cover" />}</div>)}
         </div>
-        <div className="text-right"><p className="font-semibold text-ink">{inr(o.total)}</p><StatusBadge status={o.status} label={o.statusLabel} /></div>
+        <div className="text-right"><p className="font-semibold text-ink">{formatMoney(o.total)}</p><StatusBadge status={o.status} label={o.statusLabel} /></div>
       </div>
       <div className="mt-3 space-y-0.5 border-t border-line pt-2.5 text-xs text-body">
         <p className="text-sm font-semibold text-ink">{o.orderNumber}</p>

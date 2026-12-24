@@ -63,7 +63,7 @@ export function HomeFooter() {
       <div>
         <div className="container-page flex flex-col items-center justify-between gap-2 py-6 pb-20 text-center text-[13px] text-silver-dim md:flex-row md:pb-6 md:text-left">
           <p>© {new Date().getFullYear()} Canup. All rights reserved.</p>
-          <p>Secure payments by Razorpay</p>
+          <p>Secure payments</p>
         </div>
       </div>
     </footer>

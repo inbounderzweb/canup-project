@@ -157,7 +157,7 @@ export function BulkUpload() {
     <div className="space-y-5">
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="1. Product data file">
-          <p className="mb-3 text-sm text-a-muted">The product export (for example <code>all-products.json</code>): an array of products, or <code>{"{ products: [...] }"}</code>. Prices are in rupees; they are stored in paise.</p>
+          <p className="mb-3 text-sm text-a-muted">The product export (for example <code>all-products.json</code>): an array of products, or <code>{"{ products: [...] }"}</code>. Prices are in US dollars (e.g. 12.50); they are stored in cents.</p>
           <input type="file" accept="application/json,.json" aria-label="Product data file" disabled={!!busy} onChange={(e) => readData(e.target.files?.[0])} className={inputCls} />
           {rows.length > 0 && <p className="mt-2 text-sm text-a-fg">{rows.length} product(s) in {dataName}</p>}
         </Card>

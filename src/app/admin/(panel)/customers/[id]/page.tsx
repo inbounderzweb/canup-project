@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Card, PageHeader, Table, formatDate, formatINR } from "@/components/admin/ui";
+import { Badge, Card, PageHeader, Table, formatDate, formatMoney } from "@/components/admin/ui";
 import { CustomerActions } from "@/components/admin/people";
 import { requireAdminPage } from "@/server/auth/guard";
 import { db } from "@/server/db";
@@ -54,7 +54,7 @@ export default async function CustomerPage({ params }: PageProps<"/admin/custome
           <tr key={o.orderNumber}>
             <td><Link href={`/admin/orders/${o.orderNumber}`} className="font-medium text-a-accent underline">{o.orderNumber}</Link></td>
             <td>{o.status.toLowerCase().replace(/_/g, " ")}</td><td>{o.paymentStatus.toLowerCase().replace(/_/g, " ")}</td>
-            <td>{formatINR(o.grandTotal)}</td><td className="whitespace-nowrap text-a-muted">{formatDate(o.placedAt)}</td>
+            <td>{formatMoney(o.grandTotal)}</td><td className="whitespace-nowrap text-a-muted">{formatDate(o.placedAt)}</td>
           </tr>
         ))}
       </Table>

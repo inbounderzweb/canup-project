@@ -43,7 +43,7 @@ export async function POST(req: Request) {
     const pay = body.payload?.payment?.entity;
     if ((type === "payment.captured" || type === "order.paid" || type === "payment.authorized") && (pay?.order_id || body.payload?.order?.entity?.id)) {
       const rzOrderId = (pay?.order_id ?? body.payload?.order?.entity?.id) as string;
-      const payment = (await Payment.findOne({ providerOrderId: rzOrderId }).lean()) as unknown as { orderId: unknown; amount: number; status: string; providerPaymentId?: string } | null;
+      const payment = (await Payment.findOne({ providerOrderId: rzOrderId }).lean()) as unknown as { orderId: unknown; amount: number; currency?: string; status: string; providerPaymentId?: string } | null;
       let paid = pay ?? undefined;
       if (!payment) error = `No payment for razorpay order ${rzOrderId}`;
       else if (!paid?.id || paid.amount !== payment.amount) error = "Amount mismatch or missing payment id; needs manual review";
@@ -55,7 +55,7 @@ export async function POST(req: Request) {
         } else if (type === "payment.authorized") {
           // The customer paid but may never have come back to the site (closed tab, lost network). Capture it here so
           // Razorpay doesn't auto-refund it; the payment.captured that follows is then acknowledged as "already".
-          try { paid = (await captureRazorpayPayment(paymentId, payment.amount)) as unknown as Entity; }
+          try { paid = (await captureRazorpayPayment(paymentId, payment.amount, payment.currency)) as unknown as Entity; }
           catch (e) {
             if (!(e instanceof RazorpayError)) throw e;
             paid = (await fetchRazorpayPayment(paymentId)) as unknown as Entity; // already captured by the browser flow

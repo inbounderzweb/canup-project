@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Badge, Card, PageHeader, Pagination, Table, button, formatDate, formatINR, inputCls } from "@/components/admin/ui";
+import { Badge, Card, PageHeader, Pagination, Table, button, formatDate, formatMoney, inputCls } from "@/components/admin/ui";
 import { requireAdminPage } from "@/server/auth/guard";
 import { campaignLeads, campaignSummary, parseCampaignFilters } from "@/server/admin/campaigns";
 import { pageParam, qs, sizeParam } from "@/server/admin/util";
@@ -8,7 +8,7 @@ import { pageParam, qs, sizeParam } from "@/server/admin/util";
 export const metadata: Metadata = { title: "Campaign leads" };
 const sel = `${inputCls} !w-auto`;
 const pct = (n: number, d: number) => (d ? `${((n / d) * 100).toFixed(1)}%` : "—");
-const n = (x: number) => x.toLocaleString("en-IN");
+const n = (x: number) => x.toLocaleString("en-US");
 
 export default async function CampaignLeadsPage({ searchParams }: PageProps<"/admin/campaigns">) {
   await requireAdminPage("marketing.read");
@@ -47,7 +47,7 @@ export default async function CampaignLeadsPage({ searchParams }: PageProps<"/ad
           ["Unique visitors", n(sum.visitors), "Distinct browsers"],
           ["Leads", n(sum.leads), `Signed in or ordered · ${pct(sum.leads, sum.visitors)} of visitors`],
           ["Paid orders", n(sum.orders), "Placed within 30 days of a campaign click"],
-          ["Revenue", formatINR(sum.revenue), sum.orders ? `Avg ${formatINR(Math.round(sum.revenue / sum.orders))} per order` : "From paid orders"],
+          ["Revenue", formatMoney(sum.revenue), sum.orders ? `Avg ${formatMoney(Math.round(sum.revenue / sum.orders))} per order` : "From paid orders"],
         ] as const).map(([label, value, hint]) => (
           <Card key={label}><div className="p-4"><p className="text-xs text-a-muted">{label}</p><p className="text-2xl font-semibold">{value}</p><p className="mt-1 text-xs text-a-muted">{hint}</p></div></Card>
         ))}
@@ -62,7 +62,7 @@ export default async function CampaignLeadsPage({ searchParams }: PageProps<"/ad
               <td>{r.medium}</td>
               <td className="max-w-[16rem] break-words">{r.campaign}</td>
               <td>{n(r.visits)}</td><td>{n(r.visitors)}</td><td>{n(r.leads)}</td><td>{pct(r.leads, r.visitors)}</td>
-              <td>{n(r.orders)}</td><td>{formatINR(r.revenue)}</td>
+              <td>{n(r.orders)}</td><td>{formatMoney(r.revenue)}</td>
               <td className="text-a-muted">{r.visits ? formatDate(r.lastAt) : "earlier click"}</td>
             </tr>
           ))}
@@ -94,7 +94,7 @@ export default async function CampaignLeadsPage({ searchParams }: PageProps<"/ad
             <td>{l.visits}</td>
             <td className="text-xs text-a-muted">{formatDate(l.firstAt)}<span className="block">{formatDate(l.lastAt)}</span></td>
             <td>{l.orders}{l.lastOrder && <Link href={`/admin/orders/${l.lastOrder}`} className="block text-xs text-a-accent underline">{l.lastOrder}</Link>}</td>
-            <td>{l.spend ? formatINR(l.spend) : "—"}</td>
+            <td>{l.spend ? formatMoney(l.spend) : "—"}</td>
           </tr>
         ))}
       </Table>

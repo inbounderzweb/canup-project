@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Badge, PageHeader, Pagination, Table, button, formatDate, formatINR, inputCls } from "@/components/admin/ui";
+import { Badge, PageHeader, Pagination, Table, button, formatDate, formatMoney, inputCls } from "@/components/admin/ui";
 import { requireAdminPage } from "@/server/auth/guard";
 import { db } from "@/server/db";
 import { Order, TestLogin } from "@/server/models";
@@ -41,7 +41,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
   const filtered = !!(q || status || payment || source || from || to);
   return (
     <>
-      <PageHeader title="Orders" subtitle={`${total.toLocaleString("en-IN")} ${filtered ? "matching " : ""}orders`} />
+      <PageHeader title="Orders" subtitle={`${total.toLocaleString("en-US")} ${filtered ? "matching " : ""}orders`} />
       <form className="mb-4 flex flex-wrap items-end gap-2" role="search">
         <input name="q" defaultValue={q} placeholder="Order no., name, phone or email" aria-label="Search orders" className={`${inputCls} max-w-xs`} />
         <select name="status" defaultValue={status} aria-label="Status" className={`${inputCls} !w-auto`}><option value="">All statuses</option>{ORDER_STATUS.map((s) => <option key={s} value={s}>{s.toLowerCase().replace(/_/g, " ")}</option>)}</select>
@@ -61,7 +61,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
             <td>{o.contact.name} {testPhones.has(o.contact.phone) && <Badge tone="warn">test</Badge>}<br /><span className="text-xs text-a-muted">{o.contact.phone}</span></td><td>{o.items.length}</td>
             <td><Badge tone={tone(o.status)}>{o.status.toLowerCase().replace(/_/g, " ")}</Badge></td>
             <td><Badge tone={o.paymentStatus === "CAPTURED" ? "ok" : o.paymentStatus.includes("REFUND") ? "danger" : "warn"}>{o.paymentStatus.toLowerCase().replace(/_/g, " ")}</Badge></td>
-            <td>{formatINR(o.grandTotal)}</td><td className="whitespace-nowrap text-a-muted">{formatDate(o.placedAt)}</td>
+            <td>{formatMoney(o.grandTotal)}</td><td className="whitespace-nowrap text-a-muted">{formatDate(o.placedAt)}</td>
           </tr>
         ))}
       </Table>

@@ -1,6 +1,7 @@
 import { Schema, type InferSchemaType } from "mongoose";
 import { ACTIVE_STATUS, ObjectId, defineModel, int, money } from "./_shared";
 import { SHIPMENT_STATUS } from "../../lib/shipment-tracking";
+import { CURRENCY } from "@/lib/currency";
 
 // ── Shipping methods (legacy "delivery-methods"; values are admin data, pending legacy source) ──
 const shippingMethodSchema = new Schema(
@@ -9,7 +10,7 @@ const shippingMethodSchema = new Schema(
     name: { type: String, required: true },
     description: String,
     charge: { ...money(), required: true },
-    freeAboveSubtotal: money(), // legacy UI advertises free delivery over ₹1,099
+    freeAboveSubtotal: money(), // storefront advertises it too: FREE_DELIVERY_ABOVE_CENTS in src/components/store/site-config.ts
     countries: { type: [String], default: [] }, // ISO alpha-2; empty = all
     minDays: int(0),
     maxDays: int(0),
@@ -105,7 +106,7 @@ const orderSchema = new Schema(
     userId: { type: ObjectId, ref: "User", default: null }, // null = guest checkout
     status: { type: String, enum: ORDER_STATUS, default: "PENDING" },
     paymentStatus: { type: String, enum: PAYMENT_STATUS, default: "CREATED" },
-    currency: { type: String, default: "INR" },
+    currency: { type: String, default: CURRENCY },
     items: { type: [orderItemSchema], validate: [(v: unknown[]) => v.length > 0, "An order needs at least one item"] },
     subtotal: { ...money(), required: true },
     discountTotal: { ...money(), default: 0 },
@@ -177,7 +178,7 @@ const paymentSchema = new Schema(
     method: String, // upi | card | netbanking | wallet | emi
     methodDetail: String, // UPI app / card network; never card numbers
     amount: { ...money(), required: true, min: 1 },
-    currency: { type: String, default: "INR" },
+    currency: { type: String, default: CURRENCY },
     status: { type: String, enum: PAYMENT_STATUS, default: "CREATED" },
     signatureVerifiedAt: Date,
     failureCode: String,
