@@ -360,10 +360,6 @@ body:has(.buy-bar[data-show]) .wa-float { bottom: calc(5.5rem + env(safe-area-in
 .theme-toggle[data-mode="light"] .tt-bite { transform: translate(10px, -10px); }
 .theme-toggle[data-mode="light"] .tt-rays { opacity: 1; transform: none; transition-delay: 0.08s; }
 @media (prefers-reduced-motion: reduce) { .theme-toggle :is(svg, .tt-disc, .tt-bite, .tt-rays) { transition-duration: 0.01s !important; } }
-/* Final call-to-action: the machine photo under a veil of the page colour, thinner in the middle. Light theme:
-   a heavier veil, so dark text stays readable over the dark machine. */
-.cta-veil { background: radial-gradient(70% 60% at 50% 50%, rgb(34 34 34 / 0.35), rgb(34 34 34 / 0.92) 80%); }
-[data-theme="light"] .cta-veil { background: radial-gradient(70% 60% at 50% 50%, rgb(236 238 241 / 0.72), rgb(236 238 241 / 0.96) 78%); }
 /* Lenis */
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }

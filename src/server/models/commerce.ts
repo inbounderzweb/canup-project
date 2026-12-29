@@ -128,6 +128,7 @@ const orderSchema = new Schema(
     statusHistory: { type: [statusChangeSchema], default: [] },
     shipments: { type: [shipmentSchema], default: [] },
     placedAt: { type: Date, default: Date.now },
+    seenAt: Date, // first time a staff member opened it; unset = new (admin sidebar badge)
     confirmedAt: Date,
     cancelledAt: Date,
     cancelReason: String,

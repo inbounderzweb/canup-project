@@ -12,6 +12,7 @@ import { db } from "@/server/db";
 import { Notification, Order, Payment, Refund } from "@/server/models";
 import { NotificationHistory, type NotificationRow } from "@/components/admin/notification-history";
 import { ShipmentCard } from "@/components/admin/shipment-card";
+import { MarkSeen } from "@/components/admin/unread";
 
 export const metadata: Metadata = { title: "Order" };
 
@@ -35,6 +36,8 @@ export default async function OrderDetail({ params }: PageProps<"/admin/orders/[
   const a = o.shippingAddress;
   return (
     <>
+      {/* opening a paid order clears it from the sidebar badge; unpaid ones stay unmarked so they still show when paid */}
+      {o.paymentStatus === "CAPTURED" && <MarkSeen kind="order" id={String(o._id)} />}
       <PageHeader title={o.orderNumber} subtitle={`Placed ${formatDate(o.placedAt)}`} actions={<><Badge tone={o.status === "CANCELLED" ? "danger" : "ok"}>{o.status.toLowerCase().replace(/_/g, " ")}</Badge><Badge tone={o.paymentStatus === "CAPTURED" ? "ok" : "warn"}>{o.paymentStatus.toLowerCase().replace(/_/g, " ")}</Badge><Link href="/admin/orders" className="text-sm text-a-muted underline">All orders</Link></>} />
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">

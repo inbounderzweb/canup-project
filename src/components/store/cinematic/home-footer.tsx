@@ -44,8 +44,10 @@ export function HomeFooter() {
         <nav aria-label="Shop and help">
           <h2 className={head}>Shop &amp; help</h2>
           <ul className="space-y-3">
-            <li><Link href="/shop" className={link}>All products</Link></li>
-            <li><Link href="/shop?cat=featured" className={link}>Best sellers</Link></li>
+            <li><Link href="/shop?cat=machines" className={link}>Machines</Link></li>
+            <li><Link href="/shop?cat=consumables" className={link}>Consumables</Link></li>
+            <li><Link href="/custom-printing" className={link}>Custom printing</Link></li>
+            <li><Link href="/support" className={link}>Support</Link></li>
             <li><Link href="/about" className={link}>About us</Link></li>
             <li><Link href="/contact" className={link}>Contact</Link></li>
             <li><Link href="/account/orders" className={link}>Order tracking</Link></li>

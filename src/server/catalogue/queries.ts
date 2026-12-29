@@ -74,11 +74,19 @@ export async function getCollectionProducts(key: string, limit = 8): Promise<Pro
   return cards(ids.map((id) => byId.get(String(id))).filter((p): p is LeanProduct => !!p).slice(0, limit));
 }
 
+/** A category and its direct sub-categories (e.g. Consumables › Cans, Containers, Leads), or null if it doesn't exist. */
+async function categoryWithChildren(slug: string): Promise<Types.ObjectId[] | null> {
+  const cat = (await Category.findOne({ slug, status: "ACTIVE", deletedAt: null }, "_id").lean()) as unknown as { _id: Types.ObjectId } | null;
+  if (!cat) return null;
+  const kids = (await Category.find({ parentId: cat._id, status: "ACTIVE", deletedAt: null }, "_id").lean()) as unknown as { _id: Types.ObjectId }[];
+  return [cat._id, ...kids.map((k) => k._id)];
+}
+
 export async function getCategoryProducts(categorySlug: string, limit = 8): Promise<ProductCardDTO[]> {
   await db();
-  const cat = (await Category.findOne({ slug: categorySlug, status: "ACTIVE" }, "_id").lean()) as unknown as { _id: Types.ObjectId } | null;
-  if (!cat) return [];
-  const found = (await Product.find({ categoryIds: cat._id, ...PUBLIC }, CARD_FIELDS).sort({ legacyId: 1, _id: 1 }).limit(limit).lean()) as unknown as LeanProduct[];
+  const ids = await categoryWithChildren(categorySlug);
+  if (!ids) return [];
+  const found = (await Product.find({ categoryIds: { $in: ids }, ...PUBLIC }, CARD_FIELDS).sort({ legacyId: 1, _id: 1 }).limit(limit).lean()) as unknown as LeanProduct[];
   return cards(found);
 }
 
@@ -104,9 +112,10 @@ export async function getShopPage(filter: ShopFilter, page: number, pageSize = 1
     orderedIds = col?.productIds ?? [];
     query = { ...query, _id: { $in: orderedIds } };
   } else if (filter !== "all") {
-    const cat = (await Category.findOne({ slug: filter, status: "ACTIVE" }, "_id").lean()) as unknown as { _id: Types.ObjectId } | null;
-    if (!cat) return { items: [] as ProductCardDTO[], total: 0, page: 1, totalPages: 1 };
-    query = { ...query, categoryIds: cat._id };
+    // A parent category (Consumables) lists the products of its sub-categories too.
+    const ids = await categoryWithChildren(filter);
+    if (!ids) return { items: [] as ProductCardDTO[], total: 0, page: 1, totalPages: 1 };
+    query = { ...query, categoryIds: { $in: ids } };
   }
   const total = await Product.countDocuments(query);
   const totalPages = Math.max(1, Math.ceil(total / pageSize));

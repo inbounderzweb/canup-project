@@ -32,8 +32,8 @@ export async function createAdminSession(userId: Types.ObjectId | string): Promi
   });
 }
 
-/** Current staff member or null. Re-validated against the DB on every call (cached per request). */
-export const getAdmin = cache(async (): Promise<AdminUser | null> => {
+/** `touch` false reads the session without counting it as activity, for background checks. */
+async function lookupAdmin(touch: boolean): Promise<AdminUser | null> {
   const token = (await cookies()).get(ADMIN_COOKIE)?.value;
   if (!token || token.length > 128) return null;
   await db();
@@ -44,12 +44,17 @@ export const getAdmin = cache(async (): Promise<AdminUser | null> => {
   const u = (await User.findOne({ _id: s.userId, status: "ACTIVE", deletedAt: null, "roleKeys.0": { $exists: true } }, "name email roleKeys").lean()) as
     { _id: Types.ObjectId; name?: string; email?: string; roleKeys: string[] } | null;
   if (!u) return null; // suspended, deleted or demoted staff are locked out immediately
-  if (!s.lastSeenAt || now.getTime() - s.lastSeenAt.getTime() > TOUCH_EVERY_MS) {
+  if (touch && (!s.lastSeenAt || now.getTime() - s.lastSeenAt.getTime() > TOUCH_EVERY_MS)) {
     const idle = new Date(Math.min(now.getTime() + IDLE_MS, s.expiresAt.getTime()));
     await Session.updateOne({ _id: s._id }, { lastSeenAt: now, idleExpiresAt: idle });
   }
   return { id: String(u._id), name: u.name ?? u.email ?? "Staff", email: u.email ?? "", roleKeys: u.roleKeys, permissions: permissionsFor(u.roleKeys), sessionId: String(s._id) };
-});
+}
+
+/** Current staff member or null. Re-validated against the DB on every call (cached per request). */
+export const getAdmin = cache(() => lookupAdmin(true));
+/** Same checks, but never extends the idle timeout: for polling, so an unattended tab still signs out. */
+export const peekAdmin = () => lookupAdmin(false);
 
 export async function destroyAdminSession(): Promise<void> {
   const jar = await cookies();

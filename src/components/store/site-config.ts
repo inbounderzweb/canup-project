@@ -9,16 +9,22 @@ import { formatMoney } from "@/lib/currency";
 export const FREE_DELIVERY_ABOVE_CENTS = 109_900;
 export const FREE_DELIVERY_ABOVE = formatMoney(FREE_DELIVERY_ABOVE_CENTS);
 
-export const SHOP_LINKS = [
-  { label: "Best Sellers", href: "/shop?cat=featured" },
-  { label: "All Products", href: "/shop" },
+/** Consumables dropdown. The slugs are categories created by scripts/canup/seed-nav-categories.ts. */
+export const CONSUMABLE_LINKS = [
+  { label: "Cans", href: "/shop?cat=cans" },
+  { label: "Containers", href: "/shop?cat=containers" },
+  { label: "Leads", href: "/shop?cat=leads" },
 ] as const;
 
+/** Main navigation (header, mobile menu). A link with ?cat= is shown as current while the shop is on that category. */
 export const NAV = [
   { label: "Home", href: "/" },
-  { label: "Shop", href: "/shop", children: SHOP_LINKS },
-  { label: "About us", href: "/about" },
-  { label: "Contact", href: "/contact" },
+  { label: "Machine", href: "/shop?cat=machines" },
+  { label: "Consumables", href: "/shop?cat=consumables", children: CONSUMABLE_LINKS },
+  { label: "Support", href: "/support" },
+  { label: "Custom printing", href: "/custom-printing" },
+  // About us and Contact are left out of the menu for now (Support covers contact); the pages stay live, linked from
+  // the footer. To bring them back, add { label: "About us", href: "/about" } and { label: "Contact", href: "/contact" }.
 ] as const;
 
 export const SOCIAL = [

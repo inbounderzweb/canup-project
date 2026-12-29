@@ -3,6 +3,8 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import Image from "next/image";
 import { gsap, useSectionMotion } from "./motion";
+import Link from "next/link";
+import { ArrowRight } from "../icons";
 
 /*
  * Scroll-driven machine assembly. Four supplied layers, never merged:
@@ -56,11 +58,11 @@ function headClip(d: number) {
 }
 
 const SCENES = [
-  { title: "Precision Meets Innovation", copy: "Advanced can sealing technology engineered for reliable performance." },
-  { title: "Engineered From Within", copy: "Precision components designed for consistent sealing performance." },
-  { title: "Every Seal. Perfectly Precise.", copy: "Advanced sealing technology delivering dependable results." },
-  { title: "Built for Consistency", copy: "Designed for accuracy, efficiency and dependable production." },
-  { title: "Performance That Powers Production", copy: "Discover reliable packaging solutions for modern industries.", cta: true },
+  { title: "Precision Meets Innovation", copy: "Advanced can sealing technology engineered for reliable performance.", cta: "Explore the machines" },
+  { title: "Engineered From Within", copy: "Precision components designed for consistent sealing performance.", cta: "View machine specs" },
+  { title: "Every Seal. Perfectly Precise.", copy: "Advanced sealing technology delivering dependable results.", cta: "Find your sealer" },
+  { title: "Built for Consistency", copy: "Designed for accuracy, efficiency and dependable production.", cta: "Compare models" },
+  { title: "Performance That Powers Production", copy: "Discover reliable packaging solutions for modern industries.", cta: "Explore our solutions" },
 ] as const;
 
 const layer = "pointer-events-none absolute inset-0 h-full w-full select-none";
@@ -354,15 +356,21 @@ export function Hero() {
                   return i === 0 ? <h1 id="hero-title" className={cls}>{words}</h1> : <h2 className={cls}>{words}</h2>;
                 })()}
                 <p data-copy className={`mt-4 text-[15px] leading-7 text-silver md:text-[17px] md:leading-8 ${i === 0 ? "md:mx-auto md:max-w-[380px]" : "max-w-[420px]"}`}>{s.copy}</p>
-                {"cta" in s && <div data-copy><a href="#products" className="cine-btn cine-btn-gold pointer-events-auto mt-7">Explore Our Solutions</a></div>}
-                {i === 0 && <a href="#products" className="cine-btn cine-btn-gold pointer-events-auto mt-7 hidden motion-reduce:inline-flex">Explore Our Solutions</a>}
+                {/* Every scene ends on a way to the products, worded for what the scene shows. Animated in with the copy. */}
+                <div data-copy className={`mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 md:mt-7 ${i === 0 ? "md:justify-center" : ""}`}>
+                  <Link href="/shop" className="hero-cta cine-btn cine-btn-gold group pointer-events-auto gap-3! pr-2! pl-6! md:min-h-[52px]! max-md:min-h-10! max-md:gap-2! max-md:pr-1.5! max-md:pl-4! max-md:text-[11px]! max-md:tracking-[0.12em]! max-md:bg-gold/70! max-md:backdrop-blur-sm max-md:border max-md:border-snow/20">
+                    {s.cta}
+                    <span className="grid h-7 w-7 place-items-center rounded-full bg-snow/20 transition-transform duration-300 group-hover:translate-x-1 md:h-9 md:w-9" aria-hidden="true"><ArrowRight className="h-3.5 w-3.5 md:h-4 md:w-4" /></span>
+                  </Link>
+                </div>
               </div>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Scroll cue: a quiet line, so the opening frame is the machine alone */}
+
+      {/* Scroll cue: a quiet line dropping towards the dock (phones: the dock alone, the copy needs the room) */}
       <div className="absolute bottom-6 left-1/2 -translate-x-1/2 motion-reduce:hidden">
         <a data-cue href="#technology" aria-label="Scroll to explore" className="flex flex-col items-center">
           <span className="relative h-12 w-px overflow-hidden bg-white/15"><span className="absolute inset-x-0 top-0 h-1/2 animate-[cueDrop_2s_ease-in-out_infinite] bg-gold" /></span>

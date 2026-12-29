@@ -6,7 +6,6 @@ import { Process } from "@/components/store/cinematic/process";
 import { Packaging } from "@/components/store/cinematic/packaging";
 import { Collection } from "@/components/store/cinematic/collection";
 import { BulkOrder } from "@/components/store/cinematic/bulk-order";
-import { FinalCta } from "@/components/store/cinematic/final-cta";
 import { TextBand, TextMotion } from "@/components/store/cinematic/scroll-text";
 
 export const revalidate = 300; // catalogue changes made in the admin appear within 5 minutes
@@ -33,7 +32,6 @@ export default async function HomePage() {
       <TextBand rows={[["Cans", "Cups", "Bowls", "Containers"], ["Made", "For", "Every", "Business"]]} />
       <Collection products={products} />
       <BulkOrder products={options} />
-      <FinalCta />
     </TextMotion>
   );
 }

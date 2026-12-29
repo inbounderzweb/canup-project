@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FacebookIcon, InstagramIcon, PinIcon, WhatsAppIcon } from "./icons";
 import { Logo } from "./logo";
-import { FREE_DELIVERY_ABOVE, SOCIAL, STORES, mapUrl } from "./site-config";
+import { CONSUMABLE_LINKS, FREE_DELIVERY_ABOVE, SOCIAL, STORES, mapUrl } from "./site-config";
 
 const SOCIAL_ICON = { instagram: InstagramIcon, facebook: FacebookIcon, whatsapp: WhatsAppIcon } as const;
 const heading = "mb-5 font-heading text-[18px] font-bold text-heading";
@@ -35,14 +35,17 @@ export function Footer() {
         <div>
           <h2 className={heading}>Shop</h2>
           <ul className="space-y-3">
-                                    <li><Link href="/shop?cat=featured" className={link}>Best Sellers</Link></li>
-            <li><Link href="/shop" className={link}>All Products</Link></li>
+            <li><Link href="/shop?cat=machines" className={link}>Machines</Link></li>
+            {CONSUMABLE_LINKS.map((c) => <li key={c.href}><Link href={c.href} className={link}>{c.label}</Link></li>)}
+            <li><Link href="/shop" className={link}>All products</Link></li>
+            <li><Link href="/custom-printing" className={link}>Custom printing</Link></li>
           </ul>
         </div>
 
         <div>
           <h2 className={heading}>Help Center</h2>
           <ul className="space-y-3">
+            <li><Link href="/support" className={link}>Support</Link></li>
             <li><Link href="/about" className={link}>About Us</Link></li>
             <li><Link href="/contact" className={link}>Contact Us</Link></li>
             <li><Link href="/account" className={link}>My Account</Link></li>

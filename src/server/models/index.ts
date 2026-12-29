@@ -8,3 +8,4 @@ export * from "./promotions";
 export * from "./content";
 export * from "./tracking";
 export * from "./marketing";
+export * from "./enquiry";

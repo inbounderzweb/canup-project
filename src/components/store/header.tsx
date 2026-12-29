@@ -1,20 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useCart } from "./cart-context";
 import { SearchModal } from "./search-modal";
 import { CartDrawer } from "./cart-drawer";
 import { BagIcon, ChevronDown, CloseIcon, HeartIcon, MenuIcon, SearchIcon, UserIcon, WhatsAppIcon } from "./icons";
 import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
-import { NAV, SHOP_LINKS, WHATSAPP_URL } from "./site-config";
+import { NAV, WHATSAPP_URL } from "./site-config";
 
 const iconBtnBase = "relative grid h-10 w-10 place-items-center transition-colors";
 const Badge = ({ n }: { n: number }) => (
   <span key={n} className="badge-pop absolute top-0.5 right-0 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[10px] leading-none font-bold text-snow">{n > 99 ? "99+" : n}</span>
 );
+
+/** Reports the shop's ?cat= to the header. Kept in its own Suspense boundary so reading search params never
+ * forces the whole layout to render on the client. */
+function CatWatcher({ onChange }: { onChange: (cat: string | null) => void }) {
+  const cat = useSearchParams().get("cat");
+  useEffect(() => onChange(cat), [cat, onChange]);
+  return null;
+}
 
 export function Header() {
   const pathname = usePathname();
@@ -36,9 +44,17 @@ export function Header() {
     setLastPath(pathname);
     setDrawerOpen(false);
   }
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
-  // The cinematic homepage puts a transparent header over its hero, hidden until the first scroll (hover or keyboard
-  // focus still reveals it) so the opening frame is the machine alone. It is drawn in the homepage palette
+  const [cat, setCat] = useState<string | null>(null);
+  // "/shop?cat=machines" is current only on the shop showing that category; plain paths match by prefix.
+  const isActive = (href: string) => {
+    const [path, query] = href.split("?");
+    if (path === "/") return pathname === "/";
+    if (query) return pathname === path && cat === new URLSearchParams(query).get("cat");
+    return pathname.startsWith(path);
+  };
+  const isActiveItem = (item: (typeof NAV)[number]) => isActive(item.href) || ("children" in item && item.children.some((c) => isActive(c.href)));
+  // The cinematic homepage puts the header over its hero: always visible and pinned, on a soft shade at the top that
+  // turns into a solid bar after the first scroll. It is drawn in the homepage palette
   // (.cine-chrome). Every page shows the dark/light switch; other pages are re-coloured through .store-skin.
   const dark = pathname === "/";
   const iconBtn = `${iconBtnBase} ${dark ? "text-white hover:text-gold-soft" : "text-ink hover:text-accent"}`;
@@ -46,8 +62,9 @@ export function Header() {
 
   return (
     <>
+      <Suspense fallback={null}><CatWatcher onChange={setCat} /></Suspense>
       <header className={dark
-        ? `cine-chrome fixed inset-x-0 top-0 z-50 border-b transition-[background-color,border-color,opacity] duration-500 ${scrolled ? "border-white/10 bg-coal/90 backdrop-blur-md" : "border-transparent bg-transparent opacity-0 focus-within:opacity-100 hover:opacity-100"}`
+        ? `cine-chrome fixed inset-x-0 top-0 z-50 border-b transition-[background-color,border-color,opacity] duration-500 ${scrolled ? "border-white/10 bg-coal/90 backdrop-blur-md" : "border-transparent bg-gradient-to-b from-coal/70 to-transparent"}`
         : `sticky top-0 z-50 bg-white transition-shadow duration-300 ${scrolled ? "shadow-[0_4px_20px_rgba(34,34,34,0.08)]" : "border-b border-line"}`}>
         <div className="container-page grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-4 lg:h-[88px] lg:grid-cols-[auto_1fr_auto]">
           {/* Mobile: menu button, and the theme switch beside it (the right side is full) */}
@@ -63,17 +80,17 @@ export function Header() {
           </Link>
 
           <nav aria-label="Main" className="hidden justify-self-center lg:block">
-            <ul className={`flex items-center gap-9 ${dark ? "text-[14px] tracking-[0.14em] text-white/85 uppercase" : "text-[17px] text-ink"}`}>
+            <ul className={`flex items-center gap-6 whitespace-nowrap xl:gap-9 ${dark ? "text-[13px] tracking-[0.1em] text-white/85 uppercase xl:text-[14px] xl:tracking-[0.14em]" : "text-[16px] text-ink xl:text-[17px]"}`}>
               {NAV.map((item) =>
                 "children" in item ? (
                   <li key={item.href} className="group relative">
-                    <Link href={item.href} className={`flex items-center gap-1 py-8 transition-colors ${dark ? "hover:text-gold-soft" : "hover:text-accent"} ${isActive(item.href) ? accentText : ""}`} aria-haspopup="true">
+                    <Link href={item.href} className={`flex items-center gap-1 py-8 transition-colors ${dark ? "hover:text-gold-soft" : "hover:text-accent"} ${isActiveItem(item) ? accentText : ""}`} aria-haspopup="true">
                       {item.label}<ChevronDown className="h-4 w-4 transition-transform group-hover:rotate-180" />
                     </Link>
                     <div className="invisible absolute top-full left-1/2 w-60 -translate-x-1/2 translate-y-2 opacity-0 transition-all duration-200 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
                       <ul className="border-t-2 border-accent bg-white py-3 shadow-[0_12px_30px_rgba(34,34,34,0.12)]">
                         {item.children.map((c) => (
-                          <li key={c.href}><Link href={c.href} className="block px-5 py-2 text-[15px] text-body transition-colors hover:bg-surface hover:text-ink">{c.label}</Link></li>
+                          <li key={c.href}><Link href={c.href} aria-current={isActive(c.href) ? "page" : undefined} className={`block px-5 py-2 text-[15px] transition-colors hover:bg-surface hover:text-ink ${isActive(c.href) ? "font-semibold text-accent" : "text-body"}`}>{c.label}</Link></li>
                         ))}
                       </ul>
                     </div>
@@ -112,7 +129,7 @@ export function Header() {
 }
 
 function MobileDrawer({ open, onClose, isActive }: { open: boolean; onClose: () => void; isActive: (href: string) => boolean }) {
-  const [shopOpen, setShopOpen] = useState(true);
+  const [groupOpen, setGroupOpen] = useState(true);
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
@@ -135,13 +152,14 @@ function MobileDrawer({ open, onClose, isActive }: { open: boolean; onClose: () 
           {NAV.map((item) =>
             "children" in item ? (
               <div key={item.href}>
-                <button type="button" onClick={() => setShopOpen((v) => !v)} className={row} aria-expanded={shopOpen}>
-                  {item.label}<ChevronDown className={`h-5 w-5 transition-transform ${shopOpen ? "rotate-180" : ""}`} />
+                <button type="button" onClick={() => setGroupOpen((v) => !v)} className={`${row} ${isActive(item.href) || item.children.some((c) => isActive(c.href)) ? "text-accent" : ""}`} aria-expanded={groupOpen}>
+                  {item.label}<ChevronDown className={`h-5 w-5 transition-transform ${groupOpen ? "rotate-180" : ""}`} />
                 </button>
-                <div className={`grid transition-[grid-template-rows] duration-300 ${shopOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+                <div className={`grid transition-[grid-template-rows] duration-300 ${groupOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
                   <ul className="overflow-hidden">
-                    {SHOP_LINKS.map((c) => (
-                      <li key={c.href}><Link href={c.href} onClick={onClose} className="block border-b border-line py-3 pl-4 text-[15px] text-body">{c.label}</Link></li>
+                    <li><Link href={item.href} onClick={onClose} className={`block border-b border-line py-3 pl-4 text-[15px] ${isActive(item.href) ? "font-semibold text-accent" : "text-body"}`}>All {item.label.toLowerCase()}</Link></li>
+                    {item.children.map((c) => (
+                      <li key={c.href}><Link href={c.href} onClick={onClose} className={`block border-b border-line py-3 pl-4 text-[15px] ${isActive(c.href) ? "font-semibold text-accent" : "text-body"}`}>{c.label}</Link></li>
                     ))}
                   </ul>
                 </div>

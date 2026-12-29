@@ -36,7 +36,7 @@ export function Collection({ products }: { products: HomeProductDTO[] }) {
           {products.length === 0 ? (
             <div className="mt-14 border border-white/10 p-10 text-center">
               <p className="text-[16px] text-silver">The catalogue is being updated. Tell us what you need and we’ll send options and prices.</p>
-              <a href="#bulk-order" className="cine-btn cine-btn-gold mt-6">Request a quote</a>
+              <a href="#bulk-order" className="cine-btn cine-btn-gold mt-6">Send an enquiry</a>
             </div>
           ) : (
             <ul className="mt-14 grid grid-cols-1 gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -71,7 +71,7 @@ export function Collection({ products }: { products: HomeProductDTO[] }) {
                       {p.moq && <p className="mt-1 text-[12px] text-silver-dim">Minimum order {p.moq.toLocaleString("en-US")} {(p.unitLabel ?? "piece").toLowerCase()}s</p>}
                       <div className="mt-4 flex items-center gap-5 border-t border-white/10 pt-4 text-[12px] font-semibold tracking-[0.16em] uppercase">
                         <Link href={href} className="text-white transition-colors hover:text-gold-soft">View details →</Link>
-                        <QuoteLink productId={p.id} className="text-silver-dim transition-colors hover:text-gold-soft">Get a quote</QuoteLink>
+                        <QuoteLink productId={p.id} className="text-silver-dim transition-colors hover:text-gold-soft">Enquire</QuoteLink>
                       </div>
                       </div>
                     </article>
