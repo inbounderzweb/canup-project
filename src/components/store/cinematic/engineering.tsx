@@ -15,15 +15,15 @@ import { gsap, useSectionMotion } from "./motion";
  *     cannot be seen), then slides behind the machine, which covers it.
  */
 
-// x / y are percentages of the 1396×1127 machine image; side is where the description stands (1 right, -1 left).
+// x / y are percentages of the 1097×1434 front-view machine image (inner.webp, the hero's open machine); side is where the description stands (1 right, -1 left).
 const PARTS = [
-  { n: "01", title: "Control panel", copy: "A front display with start and stop controls runs each sealing cycle.", x: 70.8, y: 19.6, side: 1, place: "motion-safe:md:top-[20svh]" },
-  { n: "02", title: "Clear sealing-head guard", copy: "The sealing mechanism works behind a transparent cover, so the operator can watch every seal.", x: 50.5, y: 39, side: -1, place: "motion-safe:md:top-[30svh]" },
-  { n: "03", title: "Container holder", copy: "The container is seated on the holder, centred beneath the sealing head, before the cycle starts.", x: 67.6, y: 76.5, side: 1, place: "motion-safe:md:top-[42svh]" },
+  { n: "01", title: "Sealing head", copy: "The sealing mechanism sits directly above the container and closes the lid as the cycle runs.", x: 68, y: 27, side: 1, place: "motion-safe:md:top-[20svh]" },
+  { n: "02", title: "Sealing ring", copy: "Centred over the can, the ring is where the mechanism meets the lid.", x: 37, y: 35.3, side: -1, place: "motion-safe:md:top-[30svh]" },
+  { n: "03", title: "Container holder", copy: "The container is seated on the holder, centred beneath the sealing head, before the cycle starts.", x: 66, y: 68.5, side: 1, place: "motion-safe:md:top-[42svh]" },
 ] as const;
 
 const LINES = ["Precision behind", "every seal."];
-const INTRO = "A compact, enclosed sealing unit. The container sits on a holder beneath the sealing head, the mechanism works behind a clear guard, and each cycle is run from the front control panel.";
+const INTRO = "A look inside the compact sealing unit. The container sits on a holder, centred beneath the sealing ring, while the mechanism above it closes the lid.";
 
 /** Timeline positions, in timeline units. */
 const T = { title: 0.1, sink: 1.5, intro: 2.7, parts: 4.6, step: 2.7 };
@@ -35,13 +35,12 @@ const RIGHT = "motion-safe:md:left-auto motion-safe:md:right-[max(1.5rem,calc(50
 const BLOCK = `motion-safe:absolute motion-safe:inset-x-4 motion-safe:top-[63svh] motion-safe:z-30 motion-safe:opacity-0 motion-safe:md:w-[min(340px,29vw)] ${SHADOW}`;
 
 /*
- * The can from the hero lands in this machine's holder. Measured on the 1396×1127 machine image: holder axis x 853,
- * seat y 846, clear height under the sealing head 545–846. The can (can.webp, alpha box x 266–808, y 146–1328 of
- * 1075×1464) is scaled to 134 px wide, which leaves its lid 8 px under the head. Values are % of the image box.
+ * The can from the hero lands in this machine's holder. The image is the hero's own open machine, so the numbers are the
+ * hero's (hero.tsx GEO, 1097×1434 canvas): holder axis x 562, seat y 962, can.webp scaled to 191.4 px wide. % of the box.
  */
-const SEAT = { left: "51.593%", top: "45.934%", width: "19.038%", height: "32.116%" };
-/** The holder pin standing in front of the can (x 776–800, y 807–847), drawn again over it. */
-const FRONT_PIN = "inset(71.606% 42.693% 24.845% 55.587% round 5px 5px 3px 3px)";
+const SEAT = { left: "33.97%", top: "34.44%", width: "34.54%", height: "35.99%" };
+/** The holder pin standing in front of the can (x 584–626, y 952–984), drawn again over it. */
+const FRONT_PIN = "inset(66.39% 42.94% 31.38% 53.24% round 5px 5px 3px 3px)";
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const inOut = gsap.parseEase("power2.inOut");
@@ -54,8 +53,6 @@ const out3 = gsap.parseEase("power3.out");
  *
  * The flying can is a fixed image drawn every frame between two live positions, the hero's can and the seat here,
  * so both ends line up exactly whatever either section is doing. At either end it hands over to the real element.
- * The hero's can is drawn from slightly above; this machine is seen at the can's own height, so during the push
- * into the holder the flying can crossfades to the straight-on picture (can-front.webp, same canvas and base line).
  * Returns the cleanup.
  */
 function handoff(el: HTMLElement, stage: HTMLElement, mobile: boolean) {
@@ -68,15 +65,10 @@ function handoff(el: HTMLElement, stage: HTMLElement, mobile: boolean) {
 
   const fly = document.createElement("div");
   fly.setAttribute("aria-hidden", "true");
-  const views = ["/images/assembly/can.webp", "/images/assembly/can-front.webp"].map((src) => {
-    const im = document.createElement("img");
-    im.src = src;
-    im.alt = "";
-    Object.assign(im.style, { position: "absolute", inset: "0", width: "100%", height: "100%" });
-    return fly.appendChild(im);
-  });
-  const front = views[1];
-  front.style.opacity = "0";
+  const im = fly.appendChild(document.createElement("img"));
+  im.src = "/images/assembly/can.webp";
+  im.alt = "";
+  Object.assign(im.style, { position: "absolute", inset: "0", width: "100%", height: "100%" });
   Object.assign(fly.style, {
     position: "fixed", left: "0", top: "0", zIndex: "45", pointerEvents: "none", visibility: "hidden",
     willChange: "transform", filter: "drop-shadow(0 28px 26px rgba(0,0,0,0.38))",
@@ -116,11 +108,9 @@ function handoff(el: HTMLElement, stage: HTMLElement, mobile: boolean) {
       w = lerp(a.width, near.w, e) * (1 + 0.4 * arc); // grows as it comes toward the viewer
       spin = 360 * e; // one full flip, upright again before it is inserted
       tilt = mobile ? 0 : 38 * arc; // a tumble in depth, not just a turn on the screen
-      front.style.opacity = "0";
     } else {
       const r = (p - INSERT) / (1 - INSERT), t = out3(r);
       x = bx; y = lerp(near.y, by, t); w = lerp(near.w, b.width, t);
-      front.style.opacity = String(Math.min(1, r * 1.6)); // fully the seated picture before it lands
     }
     const h = w * ratio;
     fly.style.width = `${w}px`;
@@ -274,23 +264,23 @@ export function Engineering() {
         </h2>
 
         {/* 20 · The machine: the supplied file, unprocessed, at its own proportions */}
-        <div data-enter className="relative z-20 mx-auto aspect-[1396/1127] motion-safe:absolute motion-safe:top-[13svh] motion-safe:left-1/2 motion-safe:-ml-[calc(var(--h)*0.6194)] motion-safe:h-(--h) motion-safe:opacity-0 motion-reduce:my-10 motion-reduce:w-[min(92vw,720px)] [--h:min(46svh,108vw)] md:[--h:min(74svh,48vw)] md:motion-safe:top-[calc(54svh-var(--h)/2)]">
+        <div data-enter className="relative z-20 mx-auto aspect-[1097/1434] motion-safe:absolute motion-safe:top-[13svh] motion-safe:left-1/2 motion-safe:-ml-[calc(var(--h)*0.3825)] motion-safe:h-(--h) motion-safe:opacity-0 motion-reduce:my-10 motion-reduce:w-[min(80vw,480px)] [--h:min(48svh,108vw)] md:[--h:min(78svh,62vw)] md:motion-safe:top-[calc(54svh-var(--h)/2)]">
           <div data-machine className="absolute inset-0 will-change-transform">
             <div data-glow aria-hidden="true" className="absolute inset-[-12%] bg-[radial-gradient(closest-side,rgba(246,49,25,0.16),rgba(150,175,190,0.09)_55%,transparent)]" />
-            <div aria-hidden="true" className="absolute top-[93%] left-[14%] h-[9%] w-[72%] bg-[radial-gradient(closest-side,rgba(0,0,0,0.75),transparent)] light:opacity-60" />
+            <div aria-hidden="true" className="absolute top-[92%] left-[8%] h-[8%] w-[84%] bg-[radial-gradient(closest-side,rgba(0,0,0,0.75),transparent)] light:opacity-60" />
             <div className="image-float absolute inset-0">
-              <Image src="/images/machine/engineering-machine.webp" alt="Canup can-sealing machine, three-quarter view" fill unoptimized className="object-contain" />
+              <Image src="/images/assembly/inner.webp" alt="Inside the Canup can-sealing machine, front view" fill unoptimized className="object-contain" />
               {/* A light passes over the body once, clipped to the machine's own outline */}
-              <div aria-hidden="true" className="absolute inset-0 overflow-hidden [mask-image:url(/images/machine/engineering-machine.webp)] [mask-size:100%_100%] motion-reduce:hidden">
-                <div data-sheen className="absolute inset-y-0 left-0 w-[45%] -translate-x-[120%] bg-[linear-gradient(100deg,transparent,rgba(255,255,255,0.2),transparent)]" />
+              <div aria-hidden="true" className="absolute inset-0 overflow-hidden [mask-image:url(/images/assembly/inner.webp)] [mask-size:100%_100%] motion-reduce:hidden">
+                <div data-sheen className="absolute inset-y-0 left-0 w-[45%] bg-[linear-gradient(100deg,transparent,rgba(255,255,255,0.2),transparent)]" />
               </div>
               {/* The can in the holder: the hero throws it here on scroll; without motion it simply stands here */}
-              <div aria-hidden="true" data-seat-glow className="pointer-events-none absolute top-[71.5%] left-[51%] h-[7%] w-[20%] rounded-[50%] opacity-0 mix-blend-screen blur-[6px] bg-[radial-gradient(closest-side,rgba(120,170,255,0.95),rgba(60,110,255,0.3)_60%,transparent)]" />
+              <div aria-hidden="true" data-seat-glow className="pointer-events-none absolute top-[64%] left-[36%] h-[7%] w-[30%] rounded-[50%] opacity-0 mix-blend-screen blur-[6px] bg-[radial-gradient(closest-side,rgba(120,170,255,0.95),rgba(60,110,255,0.3)_60%,transparent)]" />
               <div data-seat className="pointer-events-none absolute will-change-transform" style={SEAT}>
-                <Image src="/images/assembly/can-front.webp" alt="Aluminium can seated in the holder" fill unoptimized sizes="20vw" className="object-contain" />
+                <Image src="/images/assembly/can.webp" alt="Aluminium can seated in the holder" fill unoptimized sizes="20vw" className="object-contain" />
               </div>
               <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ clipPath: FRONT_PIN }}>
-                <Image src="/images/machine/engineering-machine.webp" alt="" fill unoptimized className="object-contain" />
+                <Image src="/images/assembly/inner.webp" alt="" fill unoptimized className="object-contain" />
               </div>
               {PARTS.map((p, i) => (
                 <div key={p.n} data-pin={i} aria-hidden="true" className={`absolute flex -translate-y-1/2 items-center motion-safe:opacity-0 ${p.side < 0 ? "flex-row-reverse" : ""}`} style={p.side > 0 ? { left: `${p.x}%`, top: `${p.y}%` } : { right: `${100 - p.x}%`, top: `${p.y}%` }}>
