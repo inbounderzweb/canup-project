@@ -6,7 +6,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { useCart } from "./cart-context";
 import { SearchModal } from "./search-modal";
 import { CartDrawer } from "./cart-drawer";
-import { BagIcon, ChevronDown, CloseIcon, HeartIcon, MenuIcon, SearchIcon, UserIcon, WhatsAppIcon } from "./icons";
+import { CartIcon, ChevronDown, CloseIcon, HeartIcon, MenuIcon, SearchIcon, UserIcon, WhatsAppIcon } from "./icons";
 import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 import { NAV, WHATSAPP_URL } from "./site-config";
@@ -59,6 +59,7 @@ export function Header() {
   const dark = pathname === "/";
   const iconBtn = `${iconBtnBase} ${dark ? "text-white hover:text-gold-soft" : "text-ink hover:text-accent"}`;
   const accentText = dark ? "text-gold-soft" : "text-accent";
+  const underline = dark ? "" : "after:absolute after:-inset-x-1 after:bottom-5 after:h-[3px] after:rounded-full after:bg-accent";
 
   return (
     <>
@@ -84,7 +85,7 @@ export function Header() {
               {NAV.map((item) =>
                 "children" in item ? (
                   <li key={item.href} className="group relative">
-                    <Link href={item.href} className={`flex items-center gap-1 py-8 transition-colors ${dark ? "hover:text-gold-soft" : "hover:text-accent"} ${isActiveItem(item) ? accentText : ""}`} aria-haspopup="true">
+                    <Link href={item.href} className={`relative flex items-center gap-1 py-8 transition-colors ${dark ? "hover:text-gold-soft" : "hover:text-accent"} ${isActiveItem(item) ? `${accentText} ${underline}` : ""}`} aria-haspopup="true">
                       {item.label}<ChevronDown className="h-4 w-4 transition-transform group-hover:rotate-180" />
                     </Link>
                     <div className="invisible absolute top-full left-1/2 w-60 -translate-x-1/2 translate-y-2 opacity-0 transition-all duration-200 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
@@ -97,7 +98,7 @@ export function Header() {
                   </li>
                 ) : (
                   <li key={item.href}>
-                    <Link href={item.href} className={`py-8 transition-colors ${dark ? "hover:text-gold-soft" : "hover:text-accent"} ${isActive(item.href) ? accentText : ""}`}>{item.label}</Link>
+                    <Link href={item.href} className={`relative py-8 transition-colors ${dark ? "hover:text-gold-soft" : "hover:text-accent"} ${isActive(item.href) ? `${accentText} ${underline}` : ""}`}>{item.label}</Link>
                   </li>
                 ),
               )}
@@ -110,7 +111,7 @@ export function Header() {
             <Link href="/account" className={`${iconBtn} hidden sm:grid`} aria-label="My account"><UserIcon className="h-6 w-6" /></Link>
             <Link href="/account/wishlist" className={`${iconBtn} hidden sm:grid`} aria-label="Wishlist"><HeartIcon className="h-6 w-6" /></Link>
             <button type="button" onClick={() => setCartOpen(true)} className={`${iconBtn} -mr-2 sm:mr-0`} aria-label={`Cart, ${count} items`}>
-              <BagIcon className="h-6 w-6" />
+              <CartIcon className="h-6 w-6" />
               <Badge n={count} />
             </button>
           </div>

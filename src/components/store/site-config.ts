@@ -19,7 +19,7 @@ export const CONSUMABLE_LINKS = [
 /** Main navigation (header, mobile menu). A link with ?cat= is shown as current while the shop is on that category. */
 export const NAV = [
   { label: "Home", href: "/" },
-  { label: "Machine", href: "/shop?cat=machines" },
+  { label: "Machines", href: "/shop?cat=machines" },
   { label: "Consumables", href: "/shop?cat=consumables", children: CONSUMABLE_LINKS },
   { label: "Support", href: "/support" },
   { label: "Custom printing", href: "/custom-printing" },

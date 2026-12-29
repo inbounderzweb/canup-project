@@ -38,8 +38,8 @@ body {
    homepage: "white" becomes the page colour, and "navy"/"ink" (Thunder) become light text, so bg-navy + text-white
    still reads as an inverted block. Text that must stay white (on Ruby Red, on photos) uses text-snow. */
 [data-theme="dark"] .store-skin {
-  --color-white: #161616;
-  --color-surface: #222222;
+  --color-white: #0b0c0d;
+  --color-surface: #141618;
   --color-accent-soft: #3a1a16;
   --color-navy: #f2f2f2;
   --color-navy-800: #d0d0d0;
@@ -47,13 +47,13 @@ body {
   --color-ink: #f2f2f2;
   --color-body: #c4c4c4;
   --color-muted: #9c9c9c;
-  --color-line: #333333;
-  --color-line-strong: #4d4d4d;
+  --color-line: #26292c;
+  --color-line-strong: #3f4347;
   color: var(--color-ink);
   background-color: var(--color-white);
 }
 [data-theme="dark"]:has(.store-skin) { color-scheme: dark; }
-[data-theme="dark"]:has(.store-skin) body { background-color: #161616; }
+[data-theme="dark"]:has(.store-skin) body { background-color: #0b0c0d; }
 
 /* Shared storefront primitives */
 @utility container-page {

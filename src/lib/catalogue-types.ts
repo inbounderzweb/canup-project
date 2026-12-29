@@ -23,6 +23,17 @@ export type ProductCardDTO = {
   inStock: boolean;
 };
 
+/** Shop grid card: adds what only the shop shows. */
+export type ShopCardDTO = ProductCardDTO & {
+  bestSeller: boolean; // in the "best-sellers" collection
+  rating: { average: number; count: number } | null; // approved customer reviews; null while there are none
+};
+export type ShopFacets = {
+  inStock: number; outOfStock: number;
+  types: { value: string; label: string; count: number }[];
+  tags: { value: string; label: string; count: number }[];
+};
+
 export type ProductDetailDTO = ProductCardDTO & {
   description: string | null;
   subtitle: string | null;

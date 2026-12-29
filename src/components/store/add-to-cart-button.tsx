@@ -2,7 +2,7 @@
 
 import type { ProductCardDTO } from "@/lib/catalogue-types";
 import { useCart } from "./cart-context";
-import { BagIcon } from "./icons";
+import { CartIcon } from "./icons";
 
 /** Card-level quick add (first sellable size). The only client code a product card needs. */
 export function AddToCartButton({ p, className = "", labelClassName = "" }: { p: ProductCardDTO; className?: string; labelClassName?: string }) {
@@ -21,8 +21,8 @@ export function AddToCartButton({ p, className = "", labelClassName = "" }: { p:
       }}
       className={className}
     >
-      <BagIcon className="h-[18px] w-[18px]" />
-      <span className={labelClassName}>{disabled ? "Sold out" : "Add to cart"}</span>
+      <CartIcon className="h-[18px] w-[18px] shrink-0" />
+      <span className={labelClassName}>{disabled ? "Sold out" : "Add to Cart"}</span>
     </button>
   );
 }

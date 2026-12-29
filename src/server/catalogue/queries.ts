@@ -2,7 +2,8 @@ import "server-only";
 import { Types } from "mongoose";
 import { db } from "../db";
 import { Category, Inventory, Product, ProductCollection } from "../models";
-import type { CategoryDTO, HomeProductDTO, ImageDTO, ProductCardDTO, ProductDetailDTO, VariantDTO } from "@/lib/catalogue-types";
+import type { CategoryDTO, HomeProductDTO, ImageDTO, ProductCardDTO, ProductDetailDTO, VariantDTO, ShopCardDTO, ShopFacets } from "@/lib/catalogue-types";
+import type { ShopState } from "@/lib/shop-query";
 import { CAN_TYPES, UNIT_LABEL } from "./can-config";
 import { youtubeId } from "@/lib/youtube";
 
@@ -100,43 +101,66 @@ export async function getRelatedProducts(productId: string, categorySlug: string
   return out;
 }
 
-export type ShopFilter = "all" | "featured" | string; // string = category slug
+const SHOP_PAGE_SIZE = 12;
+type ShopLean = LeanProduct & { categoryIds?: Types.ObjectId[]; tags?: string[]; ratingAverage?: number; ratingCount?: number; legacyId?: string; createdAt?: Date };
 
-/** Shop grid: 10 per page like the legacy site; ordered by legacy listing order. */
-export async function getShopPage(filter: ShopFilter, page: number, pageSize = 10) {
+/**
+ * Shop grid with its filters. The category's products are read once and filtered here, so the counts beside each filter
+ * always match the grid. Fine for a catalogue of hundreds; move the filtering into MongoDB if it grows to thousands.
+ */
+export async function getShopListing(s: ShopState): Promise<{ items: ShopCardDTO[]; total: number; page: number; totalPages: number; facets: ShopFacets }> {
   await db();
-  let query: Record<string, unknown> = { ...PUBLIC };
-  let orderedIds: Types.ObjectId[] | null = null;
-  if (filter === "featured") {
-    const col = (await ProductCollection.findOne({ key: "best-sellers", status: "ACTIVE" }).lean()) as unknown as { productIds: Types.ObjectId[] } | null;
-    orderedIds = col?.productIds ?? [];
-    query = { ...query, _id: { $in: orderedIds } };
-  } else if (filter !== "all") {
-    // A parent category (Consumables) lists the products of its sub-categories too.
-    const ids = await categoryWithChildren(filter);
-    if (!ids) return { items: [] as ProductCardDTO[], total: 0, page: 1, totalPages: 1 };
-    query = { ...query, categoryIds: { $in: ids } };
-  }
-  const total = await Product.countDocuments(query);
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const current = Math.min(Math.max(1, page), totalPages);
-  let products: LeanProduct[];
-  if (orderedIds) {
-    const all = (await Product.find(query, CARD_FIELDS).lean()) as unknown as LeanProduct[];
-    const rank = new Map(orderedIds.map((id, i) => [String(id), i]));
-    products = all.sort((a, b) => (rank.get(String(a._id)) ?? 0) - (rank.get(String(b._id)) ?? 0)).slice((current - 1) * pageSize, current * pageSize);
-  } else {
-    // Numeric legacy id order mirrors the legacy API listing.
-    products = (await Product.aggregate([
-      { $match: query },
-      { $addFields: { _order: { $toInt: { $ifNull: ["$legacyId", "999999"] } } } },
-      { $sort: { _order: 1, _id: 1 } },
-      { $skip: (current - 1) * pageSize },
-      { $limit: pageSize },
-      { $project: { slug: 1, name: 1, primaryCategoryId: 1, variants: 1, images: 1, primaryImageId: 1 } },
-    ])) as unknown as LeanProduct[];
-  }
-  return { items: await cards(products), total, page: current, totalPages };
+  const [col, catRows] = await Promise.all([
+    ProductCollection.findOne({ key: "best-sellers", status: "ACTIVE" }).lean() as unknown as Promise<{ productIds: Types.ObjectId[] } | null>,
+    Category.find({ status: "ACTIVE", deletedAt: null }, "name slug parentId").sort({ sortOrder: 1 }).lean() as unknown as Promise<{ _id: Types.ObjectId; name: string; slug: string; parentId?: Types.ObjectId | null }[]>,
+  ]);
+  const best = new Map((col?.productIds ?? []).map((id, i) => [String(id), i]));
+
+  const query: Record<string, unknown> = { ...PUBLIC };
+  if (s.cat === "featured") query._id = { $in: col?.productIds ?? [] };
+  else if (s.cat !== "all") query.categoryIds = { $in: (await categoryWithChildren(s.cat)) ?? [] }; // Consumables includes its sub-categories
+  const lean = (await Product.find(query, `${CARD_FIELDS} categoryIds tags ratingAverage ratingCount legacyId createdAt`).lean()) as unknown as ShopLean[];
+
+  const needle = s.q.toLowerCase();
+  const scope = needle ? lean.filter((p) => [p.name, ...(p.tags ?? []), ...p.variants.map((v) => v.sku)].some((t) => t.toLowerCase().includes(needle))) : lean;
+  const rows = (await cards(scope)).map((card, i) => ({ card, p: scope[i], price: card.variant?.salePrice ?? 0, cats: new Set((scope[i].categoryIds ?? []).map(String)) }));
+
+  // Counts are for the whole category (and search), before the filters themselves are applied.
+  const parents = new Set(catRows.map((c) => String(c.parentId ?? "")));
+  const tagCount = new Map<string, number>();
+  rows.forEach((r) => new Set(r.p.tags ?? []).forEach((t) => tagCount.set(t, (tagCount.get(t) ?? 0) + 1)));
+  const inStock = rows.filter((r) => r.card.inStock).length;
+  const facets: ShopFacets = {
+    inStock, outOfStock: rows.length - inStock,
+    types: catRows.filter((c) => !parents.has(String(c._id))).map((c) => ({ value: c.slug, label: c.name, count: rows.filter((r) => r.cats.has(String(c._id))).length })).filter((t) => t.count > 0),
+    tags: [...tagCount].map(([value, count]) => ({ value, label: value.charAt(0).toUpperCase() + value.slice(1), count })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)).slice(0, 12),
+  };
+
+  const typeIds = catRows.filter((c) => s.types.includes(c.slug)).map((c) => String(c._id));
+  const shown = rows.filter((r) =>
+    (s.min == null || r.price >= Math.round(s.min * 100)) && (s.max == null || r.price <= Math.round(s.max * 100))
+    && (s.stock.length !== 1 || r.card.inStock === (s.stock[0] === "in"))
+    && (!s.types.length || typeIds.some((id) => r.cats.has(id)))
+    && (!s.tags.length || s.tags.some((t) => r.p.tags?.includes(t))));
+
+  type R = (typeof rows)[number];
+  const rank = (r: R) => best.get(r.card.id) ?? Number.MAX_SAFE_INTEGER;
+  const featured = (a: R, b: R) => rank(a) - rank(b) || Number(a.p.legacyId ?? 999_999) - Number(b.p.legacyId ?? 999_999) || a.card.id.localeCompare(b.card.id);
+  const by: Record<ShopState["sort"], (a: R, b: R) => number> = {
+    featured,
+    "price-asc": (a, b) => a.price - b.price || featured(a, b),
+    "price-desc": (a, b) => b.price - a.price || featured(a, b),
+    newest: (a, b) => Number(b.p.createdAt ?? 0) - Number(a.p.createdAt ?? 0),
+    name: (a, b) => a.card.name.localeCompare(b.card.name),
+  };
+  shown.sort(by[s.sort]);
+
+  const totalPages = Math.max(1, Math.ceil(shown.length / SHOP_PAGE_SIZE));
+  const page = Math.min(s.page, totalPages);
+  const items = shown.slice((page - 1) * SHOP_PAGE_SIZE, page * SHOP_PAGE_SIZE).map((r): ShopCardDTO => ({
+    ...r.card, bestSeller: best.has(r.card.id), rating: r.p.ratingCount ? { average: r.p.ratingAverage ?? 0, count: r.p.ratingCount } : null,
+  }));
+  return { items, total: shown.length, page, totalPages, facets };
 }
 
 export async function getProductBySlug(slug: string): Promise<ProductDetailDTO | null> {

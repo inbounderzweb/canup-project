@@ -13,6 +13,12 @@ export const CloseIcon = (p: P) => <svg {...base(p)}><path d="M6 6l12 12M18 6 6 
 export const ChevronDown = (p: P) => <svg {...base(p)}><path d="m6 9 6 6 6-6" /></svg>;
 export const ChevronLeft = (p: P) => <svg {...base(p)}><path d="m15 18-6-6 6-6" /></svg>;
 export const ChevronRight = (p: P) => <svg {...base(p)}><path d="m9 18 6-6-6-6" /></svg>;
+export const CartIcon = (p: P) => <svg {...base(p)}><path d="M3 4h2.2l2.3 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L20.8 8H6.1" /><circle cx="9.7" cy="20" r="1.3" /><circle cx="17" cy="20" r="1.3" /></svg>;
+export const GridIcon = (p: P) => <svg {...base(p)}><rect x="3.5" y="3.5" width="7" height="7" rx="1.6" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.6" /></svg>;
+export const GearIcon = (p: P) => <svg {...base(p)}><path d="M10.3 3.2h3.4l.6 2.3 1.6.7 2.1-1.2 2.4 2.4-1.2 2.1.7 1.6 2.3.6v3.4l-2.3.6-.7 1.6 1.2 2.1-2.4 2.4-2.1-1.2-1.6.7-.6 2.3h-3.4l-.6-2.3-1.6-.7-2.1 1.2-2.4-2.4 1.2-2.1-.7-1.6-2.3-.6v-3.4l2.3-.6.7-1.6-1.2-2.1L6 5l2.1 1.2 1.6-.7z" transform="translate(1.1 .5) scale(.91)" /><circle cx="12" cy="12.4" r="1.6" /></svg>;
+export const LayersIcon = (p: P) => <svg {...base(p)}><path d="M12 3.5 3 8.2l9 4.7 9-4.7zM3 12.2l9 4.7 9-4.7M3 16.2l9 4.7 9-4.7" /></svg>;
+export const FilterIcon = (p: P) => <svg {...base(p)}><path d="M3.5 4.5h17l-6.6 8v6l-3.8 1.8v-7.8z" /></svg>;
+export const StarIcon = (p: P) => <svg {...base(p)} fill="currentColor" stroke="none"><path d="m12 2.8 2.8 5.9 6.4.8-4.7 4.5 1.2 6.4L12 17.3l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" /></svg>;
 export const ArrowRight = (p: P) => <svg {...base(p)}><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
 export const ArrowUpRight = (p: P) => <svg {...base(p)}><path d="M7 17 17 7M8 7h9v9" /></svg>;
 export const CheckIcon = (p: P) => <svg {...base(p)}><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>;
