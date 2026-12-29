@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { sendContactMessage, type ContactResult } from "@/app/actions/contact";
+import { Busy } from "@/components/loading/brand-loader";
 
 const input = "h-12 w-full border border-line bg-white px-4 text-[15px] text-ink placeholder:text-muted focus:border-navy focus:outline-none";
 const label = "text-[14px] font-semibold text-ink";
@@ -47,7 +48,7 @@ export function ContactForm() {
         </div>
       </div>
       <div className="mt-4 flex flex-col gap-1"><label htmlFor="comment" className={label}>Comment *</label><textarea id="comment" required rows={4} placeholder="Comment" className={`${input} h-auto resize-none py-3`} value={f.comment} onChange={set("comment")} /></div>
-      <button type="submit" disabled={pending} className="btn btn-accent mt-6 w-full sm:w-auto sm:px-14">{pending ? "Sending…" : "Send Message"}</button>
+      <button type="submit" disabled={pending} className="btn btn-accent mt-6 w-full sm:w-auto sm:px-14">{pending ? <Busy>Sending…</Busy> : "Send Message"}</button>
     </form>
   );
 }

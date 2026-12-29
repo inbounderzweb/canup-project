@@ -6,6 +6,7 @@ import { INDIAN_STATES } from "@/lib/india";
 import type { AddressDTO } from "@/server/customer/addresses";
 import { useToast } from "./toast";
 import { Empty, btnGhost, btnPrimary, field } from "./ui";
+import { Busy } from "@/components/loading/brand-loader";
 
 const blank = { id: "", type: "HOME", fullName: "", phone: "", line1: "", line2: "", landmark: "", city: "", state: "", postalCode: "", country: "IN", makeDefault: false };
 type Form = typeof blank;
@@ -39,7 +40,7 @@ export function AddressManager({ initial, defaultName, defaultPhone }: { initial
           <div><input aria-label="City" placeholder="City" className={field} value={form.city} onChange={set("city")} maxLength={80} />{E("city")}</div>
           <div><select aria-label="State" className={field} value={form.state} onChange={set("state")}><option value="">Select state</option>{INDIAN_STATES.map((s) => <option key={s}>{s}</option>)}</select>{E("state")}</div>
           <label className="flex items-center gap-2 text-sm text-ink"><input type="checkbox" checked={form.makeDefault} onChange={set("makeDefault")} /> Make this my default address</label>
-          <div className="flex gap-2 sm:col-span-2"><button className={btnPrimary} disabled={pending}>{pending ? "Saving…" : form.id ? "Update address" : "Save address"}</button><button type="button" className={btnGhost} onClick={() => setForm(null)}>Cancel</button></div>
+          <div className="flex gap-2 sm:col-span-2"><button className={btnPrimary} disabled={pending}>{pending ? <Busy>Saving…</Busy> : form.id ? "Update address" : "Save address"}</button><button type="button" className={btnGhost} onClick={() => setForm(null)}>Cancel</button></div>
         </form>
       )}
       {initial.length === 0 && !form ? <Empty title="No saved addresses" text="Save an address to check out faster next time." /> : (

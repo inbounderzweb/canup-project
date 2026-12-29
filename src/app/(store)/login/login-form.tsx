@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { completeLoginWithName, sendLoginOtp, verifyLoginOtp, type OtpState } from "@/app/actions/customer/auth";
+import { Busy } from "@/components/loading/brand-loader";
 
 type Stamped = (NonNullable<OtpState> & { at: number }) | undefined;
 const stamp = (fn: (p: OtpState, f: FormData) => Promise<OtpState>) => async (p: Stamped, f: FormData): Promise<Stamped> => {
@@ -48,7 +49,7 @@ export function LoginForm({ next, google, initialError, mock, resendSeconds }: {
           <p className="text-sm text-ink">{state?.isNew ? "Welcome! Your number is verified." : "Your number is verified."} Tell us your name to finish signing in.</p>
           <label className="block text-sm text-ink" htmlFor="name">Your name</label>
           <input id="name" name="name" autoComplete="name" placeholder="Full name" minLength={2} maxLength={80} required autoFocus className={input} />
-          <button className={btn} disabled={saving}>{saving ? "Saving…" : "Continue"}</button>
+          <button className={btn} disabled={saving}>{saving ? <Busy>Saving…</Busy> : "Continue"}</button>
         </form>
       ) : !onCode ? (
         <form action={send} className="space-y-4">
@@ -57,7 +58,7 @@ export function LoginForm({ next, google, initialError, mock, resendSeconds }: {
             <span className="grid place-items-center rounded-lg border border-line bg-white px-3 text-ink">+91</span>
             <input id="mobile" name="mobile" inputMode="numeric" autoComplete="tel-national" placeholder="10-digit mobile number" defaultValue={mobile.replace(/^\+91/, "")} maxLength={14} required className={input} />
           </div>
-          <button className={btn} disabled={sending}>{sending ? "Sending…" : "Send code"}</button>
+          <button className={btn} disabled={sending}>{sending ? <Busy>Sending…</Busy> : "Send code"}</button>
         </form>
       ) : (
         <div className="space-y-4">
@@ -66,7 +67,7 @@ export function LoginForm({ next, google, initialError, mock, resendSeconds }: {
             <input type="hidden" name="next" value={next} />
             <p className="text-sm text-ink">Enter the code sent to <strong>{mobile.replace(/^\+91/, "+91 ")}</strong>. {state?.info}</p>
             <input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="\d{4,6}" maxLength={6} placeholder="4-digit code" aria-label="Verification code" required autoFocus className={`${input} text-center tracking-[0.5em]`} />
-            <button className={btn} disabled={verifying}>{verifying ? "Verifying…" : "Verify & sign in"}</button>
+            <button className={btn} disabled={verifying}>{verifying ? <Busy>Verifying…</Busy> : "Verify & sign in"}</button>
           </form>
           <form action={send} className="flex items-center justify-between text-sm">
             <input type="hidden" name="mobile" value={mobile} /><input type="hidden" name="resend" value="1" />

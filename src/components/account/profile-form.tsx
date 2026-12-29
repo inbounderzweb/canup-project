@@ -6,6 +6,7 @@ import { confirmMobileChange, requestMobileChange, updateProfileAction } from "@
 import type { ProfileDTO } from "@/server/customer/profile";
 import { useToast } from "./toast";
 import { btnGhost, btnPrimary, field } from "./ui";
+import { Busy } from "@/components/loading/brand-loader";
 
 const L = ({ id, label, hint, err, children }: { id: string; label: string; hint?: string; err?: string; children: React.ReactNode }) => (
   <div><label htmlFor={id} className="mb-1 block text-sm text-ink">{label}</label>{children}{hint && !err && <p className="mt-1 text-xs text-body">{hint}</p>}{err && <p role="alert" className="mt-1 text-xs text-red-600">{err}</p>}</div>
@@ -45,7 +46,7 @@ export function ProfileForm({ p }: { p: ProfileDTO }) {
         <div className="relative grid h-20 w-20 place-items-center overflow-hidden rounded-none bg-accent font-heading text-3xl text-snow">{avatar ? <Image src={avatar} alt="Profile photo" fill sizes="80px" className="object-cover" /> : (p.name[0] ?? "U").toUpperCase()}</div>
         <div className="space-x-2">
           <input ref={file} type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" hidden onChange={(e) => { const x = e.target.files?.[0]; if (x) void upload(x); e.target.value = ""; }} />
-          <button type="button" className={btnGhost} disabled={up} onClick={() => file.current?.click()}>{up ? "Uploading…" : avatar ? "Change photo" : "Upload photo"}</button>
+          <button type="button" className={btnGhost} disabled={up} onClick={() => file.current?.click()}>{up ? <Busy>Uploading…</Busy> : avatar ? "Change photo" : "Upload photo"}</button>
           {avatar && <button type="button" className={btnGhost} onClick={async () => { await fetch("/api/account/avatar", { method: "DELETE" }); setAvatar(""); router.refresh(); toast("ok", "Photo removed."); }}>Remove</button>}
         </div>
       </div>
@@ -55,7 +56,7 @@ export function ProfileForm({ p }: { p: ProfileDTO }) {
         <L id="alt" label="Alternative contact (optional)" err={errs.alternativePhone} hint="Used only if we can't reach your main number."><input id="alt" className={field} inputMode="numeric" value={f.alternativePhone} onChange={set("alternativePhone")} placeholder="10-digit mobile" maxLength={14} /></L>
         <L id="dob" label="Date of birth" err={errs.dateOfBirth}><input id="dob" type="date" className={field} value={f.dateOfBirth} onChange={set("dateOfBirth")} max={new Date().toISOString().slice(0, 10)} /></L>
         <L id="gender" label="Gender" err={errs.gender}><select id="gender" className={field} value={f.gender} onChange={set("gender")}><option value="">Prefer not to say</option><option value="FEMALE">Female</option><option value="MALE">Male</option><option value="OTHER">Other</option></select></L>
-        <div className="sm:col-span-2"><button className={btnPrimary} disabled={pending}>{pending ? "Saving…" : "Save changes"}</button></div>
+        <div className="sm:col-span-2"><button className={btnPrimary} disabled={pending}>{pending ? <Busy>Saving…</Busy> : "Save changes"}</button></div>
       </form>
       <MobileSection current={p.mobile} verified={p.mobileVerified} />
     </div>

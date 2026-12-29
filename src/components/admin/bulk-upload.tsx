@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { Badge, Card, Notice, Table, button, inputCls } from "./ui";
+import { Busy } from "@/components/loading/brand-loader";
 
 type Status = "pending" | "ready" | "exists" | "invalid" | "missing-images" | "uploading" | "created" | "failed";
 type Row = {
@@ -196,7 +197,7 @@ export function BulkUpload() {
             </div>
           )}
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" className={button("secondary")} disabled={!!busy} onClick={check}>{busy === "checking" ? "Checking…" : checked ? "Check again" : "Check products"}</button>
+            <button type="button" className={button("secondary")} disabled={!!busy} onClick={check}>{busy === "checking" ? <Busy>Checking…</Busy> : checked ? "Check again" : "Check products"}</button>
             <button type="button" className={button("primary")} disabled={!!busy || counts.ready === 0} onClick={() => upload(["ready"])}>Upload {counts.ready} product(s)</button>
             {counts.failed > 0 && <button type="button" className={button("secondary")} disabled={!!busy} onClick={() => upload(["failed"])}>Retry {counts.failed} failed</button>}
             <button type="button" className={button("ghost")} disabled={!checked} onClick={() => download("csv")}>Download report (CSV)</button>

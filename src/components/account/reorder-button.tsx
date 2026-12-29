@@ -5,6 +5,7 @@ import { reorderAction } from "@/app/actions/customer/account";
 import { useCart } from "@/components/store/cart-context";
 import { useToast } from "./toast";
 import { btnPrimary } from "./ui";
+import { Busy } from "@/components/loading/brand-loader";
 
 export function ReorderButton({ orderNumber }: { orderNumber: string }) {
   const cart = useCart(); const toast = useToast(); const router = useRouter(); const [pending, start] = useTransition();
@@ -16,6 +17,6 @@ export function ReorderButton({ orderNumber }: { orderNumber: string }) {
       for (const l of r.lines) cart.add(l.variantId, l.qty);
       toast("ok", r.skipped.length ? `Added available items. Skipped: ${r.skipped.map((s) => `${s.name} (${s.reason})`).join(", ")}` : "Items added to your cart.");
       router.push("/checkout");
-    })}>{pending ? "Checking availability…" : "Reorder"}</button>
+    })}>{pending ? <Busy>Checking availability…</Busy> : "Reorder"}</button>
   );
 }

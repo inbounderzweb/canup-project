@@ -6,6 +6,7 @@ import { saveDeliveryArea } from "@/app/actions/admin/delivery";
 import { INDIAN_STATES } from "@/lib/india";
 import { areaSummary, type DeliveryArea } from "@/lib/delivery-area";
 import { Card, Field, Notice, button, inputCls } from "./ui";
+import { Busy } from "@/components/loading/brand-loader";
 
 const MODES: { value: DeliveryArea["mode"]; label: string; hint: string }[] = [
   { value: "ALL_INDIA", label: "All over India", hint: "Every state and PIN code." },
@@ -50,7 +51,7 @@ export function DeliveryAreaForm({ area, canWrite }: { area: DeliveryArea; canWr
         )}
         <Field label="Message for customers outside the area" htmlFor="msg" hint="Optional. Shown at checkout instead of the default."><input id="msg" className={inputCls} value={message} maxLength={200} disabled={!canWrite} onChange={(e) => setMessage(e.target.value)} placeholder="Sorry, we don't deliver to this location yet." /></Field>
         <p className="text-xs text-a-muted">Currently live: {areaSummary(area)}</p>
-        {canWrite && <button type="submit" disabled={pending} className={button("primary")}>{pending ? "Saving…" : "Save delivery area"}</button>}
+        {canWrite && <button type="submit" disabled={pending} className={button("primary")}>{pending ? <Busy>Saving…</Busy> : "Save delivery area"}</button>}
       </form>
     </Card>
   );

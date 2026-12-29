@@ -5,6 +5,7 @@ import { detectOutboundIp, saveTrackingConfig, testTrackingConnection } from "@/
 import type { TrackingConfig } from "@/server/shipping/india-post/config";
 import { useTrackingAction } from "./tracking-actions";
 import { Badge, Card, Field, Notice, button, inputCls } from "./ui";
+import { Busy } from "@/components/loading/brand-loader";
 
 type Form = Omit<TrackingConfig, "verifiedFingerprint" | "verifiedAt">;
 type Status = {
@@ -110,7 +111,7 @@ export function IndiaPostSettings({ initial, status }: { initial: Form; status: 
           </div>
         </Card>
         {notice}
-        <button className={button("primary")} disabled={pending}>{pending ? "Working…" : "Save settings"}</button>
+        <button className={button("primary")} disabled={pending}>{pending ? <Busy>Working…</Busy> : "Save settings"}</button>
       </form>
     </div>
   );

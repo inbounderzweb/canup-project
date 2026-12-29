@@ -12,6 +12,7 @@ import { areaSummary, notServiceableMessage, serviceable, type DeliveryArea } fr
 import { saveAddressAction } from "@/app/actions/customer/account";
 import type { AddressDTO } from "@/server/customer/addresses";
 import { formatMoney } from "@/lib/currency";
+import { BrandLoader, Busy } from "@/components/loading/brand-loader";
 
 declare global {
   interface Window { Razorpay?: new (o: Record<string, unknown>) => { open(): void; on(ev: string, cb: (r: { error?: { description?: string } }) => void): void } }
@@ -203,7 +204,7 @@ export function CheckoutClient({ customer, addresses, area }: { customer: { name
               <div className="sm:col-span-2">
                 <button type="button" onClick={locate} disabled={locating} className="inline-flex items-center gap-2 rounded-full border border-line-strong px-4 py-2 text-sm text-ink transition hover:bg-surface disabled:opacity-60">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /><circle cx="12" cy="12" r="8" /></svg>
-                  {locating ? "Finding your location…" : "Use my current location"}
+                  {locating ? <Busy>Finding your location…</Busy> : "Use my current location"}
                 </button>
               </div>
               <div><label className={label} htmlFor="pin">PIN code</label><input id="pin" inputMode="numeric" autoComplete="postal-code" maxLength={6} required className={field} value={f.postalCode} onChange={(e) => { setPinNote(null); set("postalCode", e.target.value.replace(/\D/g, "")); }} />
@@ -228,7 +229,7 @@ export function CheckoutClient({ customer, addresses, area }: { customer: { name
 
         <aside className="h-fit space-y-4 rounded-2xl bg-white p-5 shadow-sm md:p-6 lg:sticky lg:top-28">
           <h2 className="font-heading text-xl text-ink">Order summary</h2>
-          {loading ? <p className="text-sm text-heading">Loading…</p> : (
+          {loading ? <BrandLoader className="py-6 text-heading" /> : (
             <ul className="divide-y divide-line">
               {view.map((l) => (
                 <li key={l.variantId} className="flex justify-between gap-3 py-2.5 text-sm"><span>{l.name} <span className="text-heading">· {l.label} × {l.paidQty}{l.freeQty > 0 && ` + ${l.freeQty} free`}</span>{l.freeQty > 0 && <span className="block text-xs text-[#2e7d32]">{l.offerLabel} – you saved {formatMoney(l.saved)}</span>}{!l.inStock && <span className="ml-1 text-red-700">(out of stock)</span>}</span><span className="font-bold">{formatMoney(l.lineTotal)}</span></li>
@@ -245,7 +246,7 @@ export function CheckoutClient({ customer, addresses, area }: { customer: { name
           )}
           {msg && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">{msg}</p>}
           <button type="submit" disabled={busy || !ready || loading} className="w-full rounded-full bg-navy py-3 text-lg text-white transition hover:bg-navy disabled:cursor-not-allowed disabled:bg-gray-300">
-            {busy ? "Processing…" : quote?.ok ? `Pay ${formatMoney(quote.total)}` : "Pay"}
+            {busy ? <Busy>Processing…</Busy> : quote?.ok ? `Pay ${formatMoney(quote.total)}` : "Pay"}
           </button>
           <p className="text-center text-xs text-heading">Secure payment by Razorpay. Prices and payment in US dollars.</p>
         </aside>

@@ -6,6 +6,7 @@ import { ClientPagination, ClientSearch, useClientTable } from "./client-table";
 import { changeOwnPassword, createStaff, resetStaffPassword, setCustomerStatus, setStaffRoles, setStaffStatus, type PeopleResult } from "@/app/actions/admin/people";
 import { Badge, Card, Field, Notice, button, inputCls } from "./ui";
 import { ROLES, ROLE_KEYS } from "@/server/auth/permissions";
+import { Busy } from "@/components/loading/brand-loader";
 
 function Result({ r }: { r: PeopleResult | null }) {
   if (!r) return null;
@@ -100,7 +101,7 @@ export function PasswordForm({ managedInEnv }: { managedInEnv: boolean }) {
       <Result r={res} />
       <Field label="Current password" htmlFor="cur"><input id="cur" type="password" autoComplete="current-password" className={inputCls} value={v.current} onChange={(e) => setV({ ...v, current: e.target.value })} required /></Field>
       <Field label="New password" htmlFor="new" hint="At least 12 characters"><input id="new" type="password" autoComplete="new-password" minLength={12} className={inputCls} value={v.next} onChange={(e) => setV({ ...v, next: e.target.value })} required /></Field>
-      <button className={button("primary")} disabled={pending}>{pending ? "Saving…" : "Change password"}</button>
+      <button className={button("primary")} disabled={pending}>{pending ? <Busy>Saving…</Busy> : "Change password"}</button>
     </form>
   );
 }

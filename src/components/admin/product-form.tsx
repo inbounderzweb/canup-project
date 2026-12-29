@@ -11,6 +11,7 @@ import {
   CAN_TYPES, GST_RATES, PACKAGING_LABEL, PACKAGING_TYPES, PRINT_LABEL, PRINT_METHODS, SPEC_DEFS, STOCK_STATUS, UNITS, UNIT_LABEL,
   tierProblems, visibleSpecs, type CanType, type SpecDef, type SpecKey, type Tier,
 } from "@/server/catalogue/can-config";
+import { Busy } from "@/components/loading/brand-loader";
 
 const slugify = (s: string) => s.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 120);
 /** Specs that can differ per variant (kept per variant; the rest live on the product). */
@@ -546,11 +547,11 @@ export function ProductForm({ initial, categories, readOnly = false, canWriteMed
           <div className="sticky bottom-0 z-20 -mx-4 border-t border-a-border bg-a-surface/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6">
             <div className="flex flex-wrap items-center justify-end gap-3">
               <span role="status" className={`mr-auto text-xs ${pending ? "text-a-muted" : unchanged ? "text-a-muted" : "text-a-warn"}`}>
-                {pending ? "Saving…" : isNew ? "New product: not saved yet" : unchanged ? "✓ All changes saved. Edit something to enable saving." : "● You have unsaved changes"}
+                {pending ? <Busy>Saving…</Busy> : isNew ? "New product: not saved yet" : unchanged ? "✓ All changes saved. Edit something to enable saving." : "● You have unsaved changes"}
               </span>
               <button type="button" onClick={() => router.push("/admin/products")} className={button("secondary")}>Back</button>
-              <button type="button" disabled={pending || draftSame} title={draftReason} aria-label={draftReason ? `Save as draft (disabled: ${draftReason})` : undefined} onClick={() => submit("DRAFT")} className={button("secondary", "min-w-32")}>{pending ? "Saving…" : draftSame ? "Saved as draft" : "Save as draft"}</button>
-              <button type="button" disabled={pending || liveSame} title={liveReason} aria-label={liveReason ? `Publish (disabled: ${liveReason})` : undefined} onClick={() => submit("ACTIVE")} className={button("primary", "min-w-36")}>{pending ? "Saving…" : liveSame ? "Published" : isLive ? "Update & publish" : "Publish product"}</button>
+              <button type="button" disabled={pending || draftSame} title={draftReason} aria-label={draftReason ? `Save as draft (disabled: ${draftReason})` : undefined} onClick={() => submit("DRAFT")} className={button("secondary", "min-w-32")}>{pending ? <Busy>Saving…</Busy> : draftSame ? "Saved as draft" : "Save as draft"}</button>
+              <button type="button" disabled={pending || liveSame} title={liveReason} aria-label={liveReason ? `Publish (disabled: ${liveReason})` : undefined} onClick={() => submit("ACTIVE")} className={button("primary", "min-w-36")}>{pending ? <Busy>Saving…</Busy> : liveSame ? "Published" : isLive ? "Update & publish" : "Publish product"}</button>
             </div>
           </div>
         );

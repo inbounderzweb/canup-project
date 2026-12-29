@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { postOrderUpdate, updateOrderStatus, type OrderResult } from "@/app/actions/admin/orders";
 import { Card, Field, Notice, button, inputCls } from "./ui";
 import { isIndiaPostCarrier } from "@/lib/shipment-tracking";
+import { Busy } from "@/components/loading/brand-loader";
 
 const label = (s: string) => s.toLowerCase().replace(/_/g, " ");
 
@@ -39,7 +40,7 @@ export function OrderActions({ orderNumber, next, canWrite }: { orderNumber: str
             )}
             <Field label="Message to customer" htmlFor="desc" hint="Shown in their order timeline"><input id="desc" className={inputCls} maxLength={500} value={ship.description} onChange={(e) => setShip({ ...ship, description: e.target.value })} /></Field>
             <Field label="Note" htmlFor="note" hint="Visible to staff only"><input id="note" className={inputCls} maxLength={300} value={ship.note} onChange={(e) => setShip({ ...ship, note: e.target.value })} /></Field>
-            <button className={button(to === "CANCELLED" ? "danger" : "primary")} disabled={pending}>{pending ? "Saving…" : "Update"}</button>
+            <button className={button(to === "CANCELLED" ? "danger" : "primary")} disabled={pending}>{pending ? <Busy>Saving…</Busy> : "Update"}</button>
           </form>
         </Card>
       )}
@@ -53,7 +54,7 @@ export function OrderActions({ orderNumber, next, canWrite }: { orderNumber: str
               <Field label="Estimated delivery date" htmlFor="ueta"><input id="ueta" type="date" className={inputCls} value={upd.estimatedDeliveryDate} onChange={(e) => setUpd({ ...upd, estimatedDeliveryDate: e.target.value })} /></Field>
             </div>
             <Field label="Message" htmlFor="udesc"><input id="udesc" className={inputCls} maxLength={500} value={upd.description} onChange={(e) => setUpd({ ...upd, description: e.target.value })} /></Field>
-            <button className={button("primary")} disabled={pending}>{pending ? "Saving…" : "Post update"}</button>
+            <button className={button("primary")} disabled={pending}>{pending ? <Busy>Saving…</Busy> : "Post update"}</button>
           </form>
         </Card>
       )}

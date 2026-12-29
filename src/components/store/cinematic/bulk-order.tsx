@@ -10,6 +10,7 @@ import { ChevronDown, WhatsAppIcon } from "@/components/store/icons";
 import { WHATSAPP_URL } from "@/components/store/site-config";
 import { gsap, useSectionMotion } from "./motion";
 import { QUOTE_EVENT } from "./collection-client";
+import { Busy } from "@/components/loading/brand-loader";
 
 type Option = { id: string; name: string };
 
@@ -183,7 +184,7 @@ export function BulkOrder({ products }: { products: Option[] }) {
           </fieldset>
 
           <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-4">
-            <button type="submit" disabled={pending} className="cine-btn cine-btn-gold disabled:opacity-60">{pending ? "Sending…" : "Send enquiry"}</button>
+            <button type="submit" disabled={pending} className="cine-btn cine-btn-gold disabled:opacity-60">{pending ? <Busy>Sending…</Busy> : "Send enquiry"}</button>
             <a href={waHref} target="_blank" rel="noopener noreferrer" className="cine-btn cine-btn-ghost"><WhatsAppIcon className="h-4 w-4" />WhatsApp us</a>
           </div>
           <p role="status" aria-live="polite" className={`mt-5 text-center text-[14px] ${status?.ok ? "text-emerald-300 light:text-emerald-700" : "text-red-300 light:text-red-700"}`}>

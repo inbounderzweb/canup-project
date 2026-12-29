@@ -6,6 +6,7 @@ import { deletePopup, savePopup, setPopupEnabled } from "@/app/actions/admin/ban
 import { Badge, Card, Field, Notice, button, inputCls } from "./ui";
 import { MediaPicker } from "./media/media-picker";
 import { thumb } from "@/lib/cloudinary-loader";
+import { Busy } from "@/components/loading/brand-loader";
 
 export type PopupRow = { id?: string; title: string; alt: string; desktopImageUrl: string; mobileImageUrl: string; linkUrl: string; delaySeconds: number; frequency: "ALWAYS" | "SESSION" | "DAILY" | "WEEKLY"; enabled: boolean; startsAt: string; endsAt: string };
 const blank: PopupRow = { title: "", alt: "", desktopImageUrl: "", mobileImageUrl: "", linkUrl: "", delaySeconds: 3, frequency: "SESSION", enabled: true, startsAt: "", endsAt: "" };
@@ -103,7 +104,7 @@ function PopupForm({ initial, canWriteMedia, onDone }: { initial: PopupRow; canW
             ) : <p className="py-10 text-sm text-white/70">Choose the {view} image to preview it.</p>}
           </div>
         </div>
-        <div className="flex gap-2"><button className={button("primary")} disabled={pending}>{pending ? "Saving…" : "Save popup"}</button><button type="button" className={button("secondary")} onClick={onDone}>Cancel</button></div>
+        <div className="flex gap-2"><button className={button("primary")} disabled={pending}>{pending ? <Busy>Saving…</Busy> : "Save popup"}</button><button type="button" className={button("secondary")} onClick={onDone}>Cancel</button></div>
       </form>
       <MediaPicker open={pick !== null} multiple={false} canWrite={canWriteMedia} onClose={() => setPick(null)} onSelect={(items) => { if (pick && items[0]) set(pick, items[0].url); }} />
     </Card>

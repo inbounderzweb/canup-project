@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { addExistingShipments, reconcileTracking, resetFailedFiles, retryFailedTracking, retryShipmentTracking, syncTrackingNow, type TrackingResult } from "@/app/actions/admin/tracking";
 import { Notice, button, inputCls } from "./ui";
+import { Busy } from "@/components/loading/brand-loader";
 
 export function useTrackingAction() {
   const router = useRouter();
@@ -20,7 +21,7 @@ export function TrackingToolbar({ bulk, from, to }: { bulk: boolean; from: strin
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={button("primary")} disabled={pending} onClick={() => run(syncTrackingNow)}>{pending ? "Working…" : "Sync now"}</button>
+        <button type="button" className={button("primary")} disabled={pending} onClick={() => run(syncTrackingNow)}>{pending ? <Busy>Working…</Busy> : "Sync now"}</button>
         <button type="button" className={button("secondary")} disabled={pending} onClick={() => run(retryFailedTracking)}>Retry failed</button>
         {bulk && <button type="button" className={button("secondary")} disabled={pending} onClick={() => run(resetFailedFiles)}>Reset failed days</button>}
         <button type="button" className={button("ghost")} disabled={pending} onClick={() => { if (confirm("Add India Post orders that were shipped before automatic tracking?")) run(addExistingShipments); }}>Add existing shipments</button>
@@ -41,7 +42,7 @@ export function RetryShipmentButton({ orderNumber, shipmentId }: { orderNumber: 
   const { pending, run, notice } = useTrackingAction();
   return (
     <div className="space-y-2">
-      <button type="button" className={button("secondary", "!px-2.5 !py-1.5 text-xs")} disabled={pending} onClick={() => run(() => retryShipmentTracking(orderNumber, shipmentId))}>{pending ? "Checking…" : "Check now"}</button>
+      <button type="button" className={button("secondary", "!px-2.5 !py-1.5 text-xs")} disabled={pending} onClick={() => run(() => retryShipmentTracking(orderNumber, shipmentId))}>{pending ? <Busy>Checking…</Busy> : "Check now"}</button>
       {notice}
     </div>
   );

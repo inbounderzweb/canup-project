@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { deleteShippingMethod, saveShippingMethod } from "@/app/actions/admin/delivery";
 import { Badge, Card, Field, Notice, button, inputCls } from "./ui";
+import { Busy } from "@/components/loading/brand-loader";
 
 export type MethodRow = { id?: string; code: string; name: string; description: string; charge: number; freeAbove: number | ""; minDays: number | ""; maxDays: number | ""; status: "ACTIVE" | "INACTIVE"; sortOrder: number };
 const blank: MethodRow = { code: "", name: "", description: "", charge: 0, freeAbove: "", minDays: "", maxDays: "", status: "ACTIVE", sortOrder: 0 };
@@ -68,7 +69,7 @@ function Method({ initial, canWrite, isNew = false }: { initial: MethodRow; canW
           <div className="sm:col-span-2 lg:col-span-4"><Field label="Description"><input className={inputCls} value={m.description} maxLength={300} onChange={(e) => set("description", e.target.value)} /></Field></div>
         </fieldset>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="submit" disabled={pending || !canWrite} className={button("primary")}>{pending ? "Saving…" : "Save"}</button>
+          <button type="submit" disabled={pending || !canWrite} className={button("primary")}>{pending ? <Busy>Saving…</Busy> : "Save"}</button>
           <button type="button" className={button("secondary")} onClick={() => { setM(initial); setOpen(false); setMsg(null); }}>Cancel</button>
           {!isNew && canWrite && (!confirm ? <button type="button" className={button("danger", "ml-auto")} onClick={() => setConfirm(true)}>Delete</button> : <button type="button" className={button("danger", "ml-auto")} onClick={remove} disabled={pending}>Confirm delete</button>)}
         </div>

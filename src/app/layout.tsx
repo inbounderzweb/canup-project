@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Outfit } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
+import { NavigationLoader } from "@/components/loading/navigation-loader";
 
 // Brand typography. Body: Articulat CF, the brand book's secondary font. Headings: the brand book names TBJ Cinea Sans
 // Bold; until its licensed file is available, Outfit Bold stands in. To switch, add the file to ./fonts and replace
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="font-sans antialiased">
         {children}
+        <NavigationLoader />
       </body>
     </html>
   );

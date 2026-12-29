@@ -8,6 +8,7 @@ import { thumb } from "@/lib/cloudinary-loader";
 import { CAN_TYPES, UNIT_LABEL, tierProblems, unitPriceForQty, STOCK_STATUS, type Tier } from "@/server/catalogue/can-config";
 import type { ProductFormData, TierForm, VariantForm } from "@/server/admin/product-form-types";
 import { formatMoney } from "@/lib/currency";
+import { Busy } from "@/components/loading/brand-loader";
 
 /** A plain amount typed in the form (whole dollars, may have cents) as a price label. */
 export const formatUnits = (dollars: number) => formatMoney(Math.round(dollars * 100));
@@ -203,7 +204,7 @@ export function ImageManager({ images, setImages, readOnly, canWriteMedia, error
       {!readOnly && (
         <div className="flex flex-wrap items-center gap-2">
           <input ref={fileRef} type="file" hidden multiple accept="image/jpeg,image/png,image/webp,image/avif" onChange={(e) => { const files = [...(e.target.files ?? [])]; const r = replaceRef.current.idx; replaceRef.current.idx = null; e.target.value = ""; void upload(files, r); }} />
-          <button type="button" disabled={busy || !canWriteMedia} title={!canWriteMedia ? "Your role can't upload media. Ask an admin for the media.write permission." : busy ? "Wait for the current upload to finish" : undefined} onClick={() => { replaceRef.current.idx = null; fileRef.current?.click(); }} className={button("secondary")}><Icon name="upload" className="h-4 w-4" />{busy ? "Uploading…" : "Upload from device"}</button>
+          <button type="button" disabled={busy || !canWriteMedia} title={!canWriteMedia ? "Your role can't upload media. Ask an admin for the media.write permission." : busy ? "Wait for the current upload to finish" : undefined} onClick={() => { replaceRef.current.idx = null; fileRef.current?.click(); }} className={button("secondary")}><Icon name="upload" className="h-4 w-4" />{busy ? <Busy>Uploading…</Busy> : "Upload from device"}</button>
           <button type="button" disabled={!canAdd} onClick={() => setPicker({ replace: null })} className={button("secondary")}><Icon name="image" className="h-4 w-4" />Select from library</button>
           <span className="text-xs text-a-muted">{images.length} {images.length === 1 ? "image" : "images"} · JPG, PNG, WEBP or AVIF, up to 10 MB each · drag tiles to reorder · the first image is the primary photo</span>
         </div>

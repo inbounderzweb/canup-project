@@ -399,3 +399,17 @@ html.lenis, html.lenis body { height: auto; }
 [data-ready] .side-in-l { animation-name: sideInLGo; animation-delay: 1.5s; }
 [data-ready] .side-in-r { animation-name: sideInRGo; animation-delay: 1.75s; }
 @media (prefers-reduced-motion: reduce) { .asm-in, .side-in-l, .side-in-r { animation: none !important; } }
+
+/* ── Brand loading indicators (src/components/loading). ── */
+@keyframes brandSpin { to { rotate: 360deg; } }
+@keyframes brandPulse { 50% { scale: 0.86; opacity: 0.65; } }
+@keyframes navBar { from { scale: 0 1; } 30% { scale: 0.5 1; } to { scale: 0.92 1; } }
+@keyframes navFade { from { opacity: 0; } }
+.brand-ring { animation: brandSpin 0.9s linear infinite; }
+.brand-mark { animation: brandPulse 1.2s ease-in-out infinite; }
+.nav-bar { transform-origin: left; animation: navBar 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards; }
+.nav-overlay { animation: navFade 0.2s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .brand-mark, .nav-bar, .nav-overlay { animation: none; }
+  .brand-ring { animation-duration: 2.4s; }
+}

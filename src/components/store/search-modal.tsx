@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { ProductCardDTO } from "@/lib/catalogue-types";
 import { formatMoney } from "@/lib/currency";
+import { Busy } from "@/components/loading/brand-loader";
 
 function highlight(text: string, q: string) {
   if (!q) return text;
@@ -78,7 +79,7 @@ export function SearchModal({ open, onClose }: { open: boolean; onClose: () => v
           <button type="button" onClick={close} className="-mr-2 grid h-10 w-10 shrink-0 place-items-center text-ink hover:text-accent" aria-label="Close search"><CloseIcon className="h-5 w-5" /></button>
         </form>
         <div className="mt-3 max-h-[60vh] overflow-y-auto" ref={listRef}>
-          {pending && <p className="py-4 text-center text-sm text-muted">Searching…</p>}
+          {pending && <p className="py-4 text-center text-sm text-muted"><Busy>Searching…</Busy></p>}
           {!pending && q && results.length === 0 && <p className="py-4 text-center text-sm text-muted">No matches found.</p>}
           {!pending && results.map((p, i) => (
             <button key={p.id} onClick={() => pick(p)}
