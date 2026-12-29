@@ -25,7 +25,7 @@ export function Collection({ products }: { products: HomeProductDTO[] }) {
         <div className="container-page">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div>
-              <p data-fx="eyebrow" className="cine-eyebrow">05 — The collection</p>
+              <p data-fx="eyebrow" className="cine-eyebrow">03 — The collection</p>
               <h2 id="collection-title" data-fx="scatter" className="cine-display mt-4 max-w-[13ch] text-[clamp(2rem,4.6vw,4.5rem)] text-white">
                 Explore our <span className="text-gold-soft">product collection.</span>
               </h2>

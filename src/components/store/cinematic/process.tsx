@@ -174,7 +174,7 @@ export function Process() {
   return (
     <section ref={root} id="how-it-works" aria-labelledby="process-title" className="relative bg-coal">
       <div className="container-page pt-20 md:pt-28 lg:pt-32">
-        <p data-fx="eyebrow" className="cine-eyebrow">03 — How it works</p>
+        <p data-fx="eyebrow" className="cine-eyebrow">04 — How it works</p>
         <h2 id="process-title" data-fx="scatter" className="cine-display mt-4 max-w-[14ch] text-[clamp(2rem,4.6vw,4.5rem)] text-white">
           From placement to <span className="text-gold-soft">perfect sealing.</span>
         </h2>

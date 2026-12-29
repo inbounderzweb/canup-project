@@ -11,8 +11,8 @@ import { TextBand, TextMotion } from "@/components/store/cinematic/scroll-text";
 export const revalidate = 300; // catalogue changes made in the admin appear within 5 minutes
 
 /**
- * Cinematic homepage: machine storytelling (hero → engineering → process → packaging) hands over to practical
- * shopping (collection → bulk quotation). Products come from the same admin-managed catalogue as /shop.
+ * Cinematic homepage: the machine (hero → engineering), then the products straight away (collection), how it works and
+ * what it packs (process → packaging), and the enquiry form. Products come from the same admin-managed catalogue as /shop.
  */
 export default async function HomePage() {
   // The storytelling must still render if the catalogue is briefly unreachable: fall back to the empty states.
@@ -26,11 +26,11 @@ export default async function HomePage() {
       <SmoothScroll />
       <Hero />
       <Engineering />
+      <Collection products={products} />
       <Process />
       <TextBand tone="red" rows={[["Precision", "Speed", "Consistency"], ["Seal", "Protect", "Deliver"]]} />
       <Packaging />
       <TextBand rows={[["Cans", "Cups", "Bowls", "Containers"], ["Made", "For", "Every", "Business"]]} />
-      <Collection products={products} />
       <BulkOrder products={options} />
     </TextMotion>
   );

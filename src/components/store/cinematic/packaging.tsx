@@ -77,7 +77,7 @@ export function Packaging() {
           <span data-bgword className="inline-block">Packaging · Possibilities</span>
         </p>
         <div className="container-page relative">
-          <p data-fx="eyebrow" className="cine-eyebrow">04 — Packaging possibilities</p>
+          <p data-fx="eyebrow" className="cine-eyebrow">05 — Packaging possibilities</p>
           <h2 id="packaging-title" data-fx="scatter" className="cine-display mt-4 text-[clamp(2rem,4.6vw,4.5rem)] text-white lg:text-[min(4.6vw,4.5rem,8svh)]">
             <span className="block">One machine.</span>
             <span className="block text-gold-soft lg:pl-[12vw]">Multiple packaging possibilities.</span>

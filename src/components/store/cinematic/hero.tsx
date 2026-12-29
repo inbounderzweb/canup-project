@@ -131,7 +131,7 @@ export function Hero() {
 
     const tl = gsap.timeline({
       defaults: { ease: "sine.inOut" },
-      scrollTrigger: { trigger: el, start: "top top", end: mobile ? "+=620%" : "+=900%", pin: true, scrub: mobile ? 0.4 : 0.6, invalidateOnRefresh: true },
+      scrollTrigger: { trigger: el, start: "top top", end: mobile ? "+=340%" : "+=460%", pin: true, scrub: mobile ? 0.4 : 0.6, invalidateOnRefresh: true },
     });
 
     // Text: headline words arrive from alternating sides, then the copy rises; they leave crossing over.

@@ -11,26 +11,16 @@ import { gsap, useSectionMotion } from "./motion";
  * Text really changes depth, it is not faded out:
  *   - the headline exists twice, in front of and behind the machine. Both copies move as one while a soft mask wipes
  *     the front copy away, so the words sink through the machine.
- *   - each description settles clear of the machine, drops from z 30 to z 10 there (nothing overlaps, so the change
- *     cannot be seen), then slides behind the machine, which covers it.
  */
-
-// x / y are percentages of the 1097×1434 front-view machine image (inner.webp, the hero's open machine); side is where the description stands (1 right, -1 left).
-const PARTS = [
-  { n: "01", title: "Sealing head", copy: "The sealing mechanism sits directly above the container and closes the lid as the cycle runs.", x: 68, y: 27, side: 1, place: "motion-safe:md:top-[20svh]" },
-  { n: "02", title: "Sealing ring", copy: "Centred over the can, the ring is where the mechanism meets the lid.", x: 37, y: 35.3, side: -1, place: "motion-safe:md:top-[30svh]" },
-  { n: "03", title: "Container holder", copy: "The container is seated on the holder, centred beneath the sealing head, before the cycle starts.", x: 66, y: 68.5, side: 1, place: "motion-safe:md:top-[42svh]" },
-] as const;
 
 const LINES = ["Precision behind", "every seal."];
 const INTRO = "A look inside the compact sealing unit. The container sits on a holder, centred beneath the sealing ring, while the mechanism above it closes the lid.";
 
 /** Timeline positions, in timeline units. */
-const T = { title: 0.1, sink: 1.5, intro: 2.7, parts: 4.6, step: 2.7 };
+const T = { title: 0.1, sink: 1.5, intro: 2.7, end: 4.5 };
 
 const SHADOW = "[text-shadow:0_2px_24px_rgba(8,12,16,0.75)]";
 const LEFT = "motion-safe:md:right-auto motion-safe:md:left-[max(1.5rem,calc(50%-720px))]";
-const RIGHT = "motion-safe:md:left-auto motion-safe:md:right-[max(1.5rem,calc(50%-720px))]";
 /** Phones: text stands below the machine. Tablet and up: beside it. */
 const BLOCK = `motion-safe:absolute motion-safe:inset-x-4 motion-safe:top-[63svh] motion-safe:z-30 motion-safe:opacity-0 motion-safe:md:w-[min(340px,29vw)] ${SHADOW}`;
 
@@ -160,9 +150,9 @@ export function Engineering() {
 
     const tl = gsap.timeline({
       defaults: { ease: "sine.inOut" },
-      scrollTrigger: { trigger: stage, start: "top top", end: mobile ? "+=520%" : "+=680%", pin: true, scrub: mobile ? 0.4 : 0.6, invalidateOnRefresh: true },
+      scrollTrigger: { trigger: stage, start: "top top", end: mobile ? "+=140%" : "+=170%", pin: true, scrub: mobile ? 0.4 : 0.6, invalidateOnRefresh: true },
     });
-    const end = T.parts + PARTS.length * T.step;
+    const end = T.end;
 
     // Always moving, very slowly: background push-in, the outlined word gliding behind, the machine coming closer
     tl.fromTo(q("[data-camera]"), { scale: 1, yPercent: 0 }, { scale: 1.12, yPercent: -2, duration: end + 0.9, ease: "none", force3D: true }, 0)
@@ -183,48 +173,15 @@ export function Engineering() {
       .fromTo(q("[data-title='front']"), { "--wipe": 0 }, { "--wipe": 1, duration: 0.85, ease: "none" }, T.sink)
       .to(q("[data-title='back'] [data-line]"), { autoAlpha: 0, duration: 0.25, ease: "none" }, 3.05);
 
-    /** Slides a settled block behind the machine. It changes layer first, while it is still clear of it. */
-    const goBehind = (block: HTMLElement, side: number, at: number) => {
-      tl.set(block, { zIndex: 10 }, at)
-        .to(block, {
-          x: () => stage.offsetWidth / 2 + shift(side) - box.offsetHeight * 0.06 - (block.offsetLeft + block.offsetWidth / 2),
-          y: () => (box.offsetTop + box.offsetHeight * 0.5 - (block.offsetTop + block.offsetHeight / 2)) * (mobile ? 1 : 0.35),
-          scale: 0.68, duration: 0.85, ease: "power1.in", force3D: true,
-        }, at + 0.01)
-        .to(block, { autoAlpha: 0, duration: 0.2, ease: "none" }, at + 0.68);
-    };
-
-    // The introduction rises from below, is read, and follows the headline
+    // The introduction rises from below and stays to be read: the last beat before the products
     const intro = q("[data-intro-copy]")[0] as HTMLElement;
     tl.to(q("[data-machine]"), { x: () => shift(-1) * 0.7, duration: 0.9 }, T.intro - 0.3)
       .set(intro, { autoAlpha: 1 }, T.intro)
       .fromTo(intro.querySelectorAll("[data-w]"), { y: () => window.innerHeight * 0.3, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.55, stagger: { amount: 0.3 }, ease: "power2.out" }, T.intro);
-    goBehind(intro, -1, T.parts - 0.55);
 
-    // Phase 3 · one part at a time, from alternating sides
-    PARTS.forEach((p, i) => {
-      const at = T.parts + i * T.step;
-      const s = p.side;
-      const block = q(`[data-part="${i}"]`)[0] as HTMLElement;
-      const b = gsap.utils.selector(block);
-      tl.to(q("[data-machine]"), { x: () => shift(s), duration: 0.9 }, at - 0.1)
-        .fromTo(q(`[data-pin="${i}"]`), { autoAlpha: 0, scale: 0.4 }, { autoAlpha: 1, scale: 1, duration: 0.35, ease: "power2.out" }, at + 0.35)
-        .fromTo(q(`[data-leader="${i}"]`), { scaleX: 0 }, { scaleX: 1, duration: 0.45 }, at + 0.5)
-        .set(block, { autoAlpha: 1 }, at)
-        // The whole block starts nearer the viewer, over the machine's edge, and eases out to its reading place
-        .fromTo(block, { x: () => (mobile ? 0 : -s * vw(2)), scale: 1.06 }, { x: 0, scale: 1, duration: 1.75, ease: "sine.out", force3D: true }, at)
-        // The number leads: right across the front of the machine, then back to its seat
-        .fromTo(b("[data-num]"), { x: () => s * vw(70), autoAlpha: 0 }, { x: () => (mobile ? s * vw(28) : -s * vw(24)), y: () => (mobile ? -window.innerHeight * 0.2 : 0), scale: 1.25, autoAlpha: 1, duration: 0.6, ease: "power2.out" }, at)
-        .to(b("[data-num]"), { x: 0, y: 0, scale: 1, duration: 0.65 }, at + 0.6)
-        .fromTo(b("h3 [data-w]"), { x: () => s * vw(36), autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: 0.6, stagger: 0.08, ease: "power2.out" }, at + 0.35)
-        .fromTo(b("p [data-w]"), { x: () => s * vw(18), autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: 0.5, stagger: { amount: 0.3 }, ease: "power2.out" }, at + 0.55)
-        .to(q(`[data-pin="${i}"]`), { autoAlpha: 0, duration: 0.3 }, at + 2.1);
-      goBehind(block, s, at + 1.85);
-    });
-
-    // Exit · the machine comes forward and the studio dims into the next section
-    tl.to(q("[data-machine]"), { x: 0, yPercent: -4, scale: 1.08, duration: 0.9, ease: "sine.in" }, end)
-      .to(q("[data-fade]"), { opacity: 0.6, duration: 0.9, ease: "none" }, end);
+    // Exit · the machine eases forward and the studio dims slightly into the product collection below
+    tl.to(q("[data-machine]"), { scale: 1.06, duration: 0.6, ease: "sine.in" }, end)
+      .to(q("[data-fade]"), { opacity: 0.35, duration: 0.6, ease: "none" }, end);
 
     return undoHandoff;
   });
@@ -282,33 +239,14 @@ export function Engineering() {
               <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ clipPath: FRONT_PIN }}>
                 <Image src="/images/assembly/inner.webp" alt="" fill unoptimized className="object-contain" />
               </div>
-              {PARTS.map((p, i) => (
-                <div key={p.n} data-pin={i} aria-hidden="true" className={`absolute flex -translate-y-1/2 items-center motion-safe:opacity-0 ${p.side < 0 ? "flex-row-reverse" : ""}`} style={p.side > 0 ? { left: `${p.x}%`, top: `${p.y}%` } : { right: `${100 - p.x}%`, top: `${p.y}%` }}>
-                  <span className="relative grid h-[14px] w-[14px] place-items-center">
-                    <span className="absolute inset-0 animate-ping rounded-full bg-gold/50 motion-reduce:animate-none" />
-                    <span className="h-2 w-2 rounded-full bg-gold shadow-[0_0_14px_3px_rgba(246,49,25,0.7)]" />
-                  </span>
-                  <span data-leader={i} className={`mx-1.5 h-px w-8 bg-gold md:w-[7vw] ${p.side < 0 ? "origin-right" : "origin-left"}`} />
-                  <span className="border border-gold/60 bg-coal/85 px-1.5 py-0.5 font-mono text-[10px] tracking-widest text-white backdrop-blur-sm">{p.n}</span>
-                </div>
-              ))}
             </div>
           </div>
         </div>
 
-        {/* 30, then 10 · Descriptions */}
+        {/* 30 · Introduction */}
         <p data-intro-copy className={`${BLOCK} ${LEFT} text-[15px] leading-7 text-silver motion-safe:md:top-[52svh] motion-safe:md:w-[min(300px,27vw)] motion-reduce:relative motion-reduce:mx-auto motion-reduce:max-w-[640px] motion-reduce:px-4`}>
           <Words text={INTRO} />
         </p>
-        <ol className="motion-reduce:container-page motion-reduce:relative motion-reduce:mt-12 motion-reduce:grid motion-reduce:gap-8 motion-reduce:md:grid-cols-3">
-          {PARTS.map((p, i) => (
-            <li key={p.n} data-part={i} className={`${BLOCK} ${p.side > 0 ? RIGHT : LEFT} ${p.place}`}>
-              <p data-num className="w-fit font-heading text-[clamp(3.5rem,8vw,7rem)] leading-none font-bold text-gold">{p.n}</p>
-              <h3 className="mt-2 font-heading text-[clamp(1.5rem,2.3vw,2.1rem)] leading-tight font-bold text-white"><Words text={p.title} /></h3>
-              <p className="mt-3 text-[15px] leading-7 text-silver"><Words text={p.copy} /></p>
-            </li>
-          ))}
-        </ol>
         <div data-fade className="pointer-events-none absolute inset-0 z-40 bg-coal opacity-0" />
       </div>
     </section>
