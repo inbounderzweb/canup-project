@@ -9,7 +9,7 @@ import { ENQUIRY_TYPE_LABEL, type EnquiryType } from "@/lib/enquiry";
 
 export const metadata: Metadata = { title: "Enquiries" };
 
-type Row = { _id: unknown; type: EnquiryType; name: string; email: string; phone: string; company?: string; abn?: string; city?: string; product?: string; quantity?: number; message: string; seenAt?: Date; createdAt: Date };
+type Row = { _id: unknown; type: EnquiryType | "message"; name: string; email: string; phone?: string; company?: string; abn?: string; city?: string; product?: string; quantity?: number; message: string; seenAt?: Date; createdAt: Date };
 
 export default async function EnquiriesPage({ searchParams }: PageProps<"/admin/enquiries">) {
   await requireAdminPage("customers.read");
@@ -29,11 +29,11 @@ export default async function EnquiriesPage({ searchParams }: PageProps<"/admin/
         {rows.map((e) => (
           <tr key={String(e._id)} className="align-top">
             <td className="whitespace-nowrap text-a-muted">{formatDate(e.createdAt)}</td>
-            <td><Badge>{ENQUIRY_TYPE_LABEL[e.type] ?? e.type}</Badge></td>
+            <td><Badge>{e.type === "message" ? "Contact message" : ENQUIRY_TYPE_LABEL[e.type]}</Badge></td>
             <td>
               <p><Link className="font-medium text-a-accent underline" href={`/admin/enquiries/${String(e._id)}`}>{e.name}</Link>{!e.seenAt && <> <Badge tone="warn">new</Badge></>}</p>
               <p><a className="text-a-accent underline" href={`mailto:${e.email}`}>{e.email}</a></p>
-              <p><a className="text-a-accent underline" href={`tel:${e.phone.replace(/\s/g, "")}`}>{e.phone}</a></p>
+              {e.phone && <p><a className="text-a-accent underline" href={`tel:${e.phone.replace(/\s/g, "")}`}>{e.phone}</a></p>}
               {(e.company || e.city) && <p className="text-a-muted">{[e.company, e.city].filter(Boolean).join(" · ")}</p>}
               {e.abn && <p className="text-a-muted">ABN {e.abn}</p>}
             </td>

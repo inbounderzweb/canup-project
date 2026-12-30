@@ -11,7 +11,7 @@ import { ENQUIRY_TYPE_LABEL, type EnquiryType } from "@/lib/enquiry";
 
 export const metadata: Metadata = { title: "Enquiry" };
 
-type E = { _id: unknown; type: EnquiryType; name: string; email: string; phone: string; company?: string; abn?: string; city?: string; product?: string; quantity?: number; message: string; createdAt: Date };
+type E = { _id: unknown; type: EnquiryType | "message"; name: string; email: string; phone?: string; company?: string; abn?: string; city?: string; product?: string; quantity?: number; message: string; createdAt: Date };
 
 export default async function EnquiryDetail({ params }: PageProps<"/admin/enquiries/[id]">) {
   await requireAdminPage("customers.read");
@@ -21,9 +21,9 @@ export default async function EnquiryDetail({ params }: PageProps<"/admin/enquir
   const e = (await Enquiry.findById(id).lean()) as unknown as E | null;
   if (!e) notFound();
   const rows: [string, React.ReactNode][] = [
-    ["Type of enquiry", ENQUIRY_TYPE_LABEL[e.type] ?? e.type],
+    ["Type of enquiry", e.type === "message" ? "Contact message" : ENQUIRY_TYPE_LABEL[e.type]],
     ["Email", <a key="e" className="text-a-accent underline" href={`mailto:${e.email}`}>{e.email}</a>],
-    ["Phone", <a key="p" className="text-a-accent underline" href={`tel:${e.phone.replace(/\s/g, "")}`}>{e.phone}</a>],
+    ["Phone", e.phone ? <a key="p" className="text-a-accent underline" href={`tel:${e.phone.replace(/\s/g, "")}`}>{e.phone}</a> : "—"],
     ["Company", e.company ?? "—"],
     ["ABN", e.abn ?? "—"],
     ["City / country", e.city ?? "—"],

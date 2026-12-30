@@ -34,7 +34,7 @@ const userSchema = new Schema(
     defaultAddressId: { type: ObjectId, ref: "Address", default: null },
     marketingOptIn: { type: Boolean, default: false },
     lastLoginAt: Date,
-    // Staff sign-in (email + password). Customers never have one. Never selected by default.
+    // Email sign-in: staff on the admin login, customers on the store login. Never selected by default.
     passwordHash: { type: String, select: false },
     passwordChangedAt: Date,
     mustChangePassword: { type: Boolean, default: false },
@@ -80,12 +80,11 @@ const sessionSchema = new Schema(
   {
     userId: { type: ObjectId, ref: "User", required: true },
     kind: { type: String, enum: ["CUSTOMER", "ADMIN"], required: true },
-    authMethod: { type: String, enum: ["OTP", "GOOGLE", "PASSWORD"], required: true },
+    authMethod: { type: String, enum: ["GOOGLE", "PASSWORD"], required: true },
     tokenHash: { type: String }, // SHA-256 of the opaque cookie token; the token itself is never stored
     expiresAt: { type: Date, required: true }, // absolute; never extended
     idleExpiresAt: { type: Date, required: true }, // sliding; <= expiresAt
     lastSeenAt: { type: Date, default: Date.now },
-    stepUpVerifiedAt: Date, // admin OTP on top of Google
     ipAddress: String,
     userAgent: String,
     deviceLabel: String,
@@ -126,75 +125,6 @@ refreshTokenSchema.index({ sessionId: 1 });
 refreshTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 24 * 3600 });
 export type RefreshTokenDoc = InferSchemaType<typeof refreshTokenSchema>;
 export const RefreshToken = defineModel("RefreshToken", refreshTokenSchema, "refresh_tokens");
-
-// ── OTP verification (+ bounded event log for audit) ──────────────────────
-const otpEventSchema = new Schema(
-  {
-    type: { type: String, enum: ["REQUESTED", "RESENT", "DELIVERY_UPDATE", "VERIFY_SUCCESS", "VERIFY_FAILURE", "LOCKED", "RATE_LIMITED"], required: true },
-    detail: String,
-    ipAddress: String,
-    at: { type: Date, default: Date.now },
-  },
-  { _id: false },
-);
-
-const otpSchema = new Schema(
-  {
-    destination: { type: String, required: true, match: /^\+[1-9][0-9]{7,14}$/ },
-    purpose: { type: String, enum: ["LOGIN", "LINK_ACCOUNT", "ADMIN_STEP_UP", "CHANGE_MOBILE"], required: true },
-    userId: { type: ObjectId, ref: "User", default: null },
-    codeHash: { type: String, required: true }, // HMAC-SHA256(code, OTP_PEPPER); never the code
-    active: { type: Boolean, default: true }, // false once consumed, locked or replaced
-    expiresAt: { type: Date, required: true },
-    attempts: { ...int(0), default: 0 },
-    maxAttempts: { ...int(1), default: 5 },
-    sendCount: { ...int(1), default: 1 },
-    resendAvailableAt: { type: Date, required: true },
-    consumedAt: Date,
-    lockedAt: Date,
-    provider: String,
-    providerMessageId: String,
-    deliveryStatus: { type: String, enum: ["QUEUED", "SENT", "DELIVERED", "FAILED", "UNDELIVERED"], default: "QUEUED" },
-    deliveryUpdatedAt: Date,
-    ipAddress: String,
-    userAgent: String,
-    events: { type: [otpEventSchema], default: [] },
-  },
-  { timestamps: true },
-);
-// At most one live OTP per mobile+purpose; a resend replaces it.
-otpSchema.index({ destination: 1, purpose: 1 }, { unique: true, partialFilterExpression: { active: true } });
-otpSchema.index({ providerMessageId: 1 }, { partialFilterExpression: { providerMessageId: { $type: "string" } } });
-otpSchema.index({ createdAt: 1 }, { expireAfterSeconds: 30 * 24 * 3600 }); // verification logs kept 30 days
-export type OtpDoc = InferSchemaType<typeof otpSchema>;
-export const OtpVerification = defineModel("OtpVerification", otpSchema, "otp_verifications");
-
-// ── OTP activity: one durable row per mobile number (the OTP log above is purged after 30 days) ──
-// Counters feed the admin "OTP activity" page; `blocked` stops any further OTP being sent or accepted for the number.
-const otpActivitySchema = new Schema(
-  {
-    mobile: { type: String, required: true, unique: true, match: /^\+[1-9][0-9]{7,14}$/ },
-    requestCount: { ...int(0), default: 0 }, // codes requested (sends + resends), all time
-    verifiedCount: { ...int(0), default: 0 },
-    failedCount: { ...int(0), default: 0 }, // wrong-code attempts
-    blockedAttempts: { ...int(0), default: 0 }, // requests refused because the number is blocked
-    dayKey: String, // IST date (YYYY-MM-DD) that `todayCount` belongs to
-    todayCount: { ...int(0), default: 0 },
-    lastRequestAt: Date,
-    lastVerifiedAt: Date,
-    lastIp: String,
-    blocked: { type: Boolean, default: false },
-    blockedAt: Date,
-    blockedReason: String,
-    blockedBy: { type: ObjectId, ref: "User", default: null },
-  },
-  { timestamps: true },
-);
-otpActivitySchema.index({ blocked: 1, updatedAt: -1 });
-otpActivitySchema.index({ requestCount: -1 });
-otpActivitySchema.index({ lastRequestAt: -1 });
-export type OtpActivityDoc = InferSchemaType<typeof otpActivitySchema>;
-export const OtpActivity = defineModel("OtpActivity", otpActivitySchema, "otp_activity");
 
 // ── Account link request (Google email matches an existing account) ───────
 const linkRequestSchema = new Schema(

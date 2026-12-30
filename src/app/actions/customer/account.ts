@@ -1,14 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { normalizeMobile } from "@/lib/phone";
 import { db } from "@/server/db";
 import { User } from "@/server/models";
 import { getCustomer, revokeCustomerSessions, destroyCustomerSession } from "@/server/auth/customer-session";
-import { clientMeta } from "@/server/auth/request";
 import { rateLimit } from "@/server/auth/rate-limit";
-import { requestOtp, verifyOtp } from "@/server/auth/otp/service";
-import { applyMobileChange, updateProfile } from "@/server/customer/profile";
+import { updateProfile } from "@/server/customer/profile";
 import { fieldErrors, objectId, profileInput } from "@/server/customer/schemas";
 import { deleteAddress, saveAddress, setDefaultAddress, type AddressDTO } from "@/server/customer/addresses";
 import { addToWishlist, removeFromWishlist } from "@/server/customer/wishlist";
@@ -20,43 +17,16 @@ const SIGN_IN = { ok: false as const, error: "Please sign in to continue." };
 
 export async function updateProfileAction(raw: unknown): Promise<Res> {
   const c = await getCustomer(); if (!c) return SIGN_IN;
-  const p = profileInput.safeParse(raw); // .strict(): email / mobile / role fields from the client are rejected
+  const p = profileInput.safeParse(raw); // .strict(): email / role fields from the client are rejected
   if (!p.success) return { ok: false, error: "Please check the highlighted fields.", fields: fieldErrors(p.error) };
-  if (p.data.alternativePhone && p.data.alternativePhone === c.mobile) return { ok: false, error: "The alternative number must differ from your main number.", fields: { alternativePhone: "Must differ from your main number" } };
-  await updateProfile(c.id, p.data);
+  if (p.data.alternativePhone && p.data.alternativePhone === p.data.mobile) return { ok: false, error: "The alternative number must differ from your main number.", fields: { alternativePhone: "Must differ from your main number" } };
+  try { await updateProfile(c.id, p.data); } catch (e) {
+    if ((e as { code?: number }).code === 11000) return { ok: false, error: "Please check the highlighted fields.", fields: { mobile: "This number is already used on another account" } };
+    throw e;
+  }
   await auditCustomer(c.id, "customer.profile.update", "User", c.id, { fields: Object.keys(p.data) });
   revalidatePath("/account", "layout");
   return { ok: true, message: "Profile updated." };
-}
-
-/** Change/add mobile, step 1: OTP goes to the NEW number. It is not used for anything until step 2 succeeds. */
-export async function requestMobileChange(mobileRaw: string): Promise<{ ok: true; message: string; mock: boolean; resendAfterSec: number } | { ok: false; error: string }> {
-  const c = await getCustomer(); if (!c) return SIGN_IN;
-  const mobile = normalizeMobile(mobileRaw);
-  if (!mobile) return { ok: false, error: "Enter a valid 10-digit mobile number." };
-  if (mobile === c.mobile) return { ok: false, error: "That is already your number." };
-  await db();
-  if (await User.exists({ mobile, _id: { $ne: c.id }, deletedAt: null })) return { ok: false, error: "That number is already used by another account." };
-  const { ip, userAgent } = await clientMeta();
-  const r = await requestOtp({ destination: mobile, purpose: "CHANGE_MOBILE", userId: c.id, ip, userAgent });
-  if (!r.ok) return { ok: false, error: r.error };
-  return { ok: true, message: r.mock ? "Development mode: no SMS is sent." : "We sent a code to the new number.", mock: r.mock, resendAfterSec: r.resendAfterSec };
-}
-
-export async function confirmMobileChange(mobileRaw: string, code: string): Promise<Res> {
-  const c = await getCustomer(); if (!c) return SIGN_IN;
-  const mobile = normalizeMobile(mobileRaw);
-  if (!mobile || !/^\d{6}$/.test(code.replace(/\s/g, ""))) return { ok: false, error: "Enter the 6-digit code." };
-  const { ip } = await clientMeta();
-  if (!(await rateLimit(`mobile-change:${c.id}`, 20, 3600))) return { ok: false, error: "Too many attempts. Try again later." };
-  const v = await verifyOtp({ destination: mobile, purpose: "CHANGE_MOBILE", code: code.replace(/\s/g, ""), ip });
-  if (!v.ok) return { ok: false, error: v.error };
-  if (v.userId && v.userId !== c.id) return { ok: false, error: "This code was requested by a different account." };
-  const r = await applyMobileChange(c.id, mobile);
-  if (!r.ok) return r;
-  await auditCustomer(c.id, "customer.mobile.change", "User", c.id, { to: `${mobile.slice(0, 3)}******${mobile.slice(-2)}` });
-  revalidatePath("/account", "layout");
-  return { ok: true, message: "Mobile number verified and updated." };
 }
 
 // ── Addresses ──

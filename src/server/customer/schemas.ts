@@ -1,17 +1,26 @@
 import { z } from "zod";
 import { COUNTRIES, normalizeMobile } from "@/lib/phone";
 import { INDIAN_STATES } from "@/lib/india";
+import { checkPhone } from "@/lib/validate";
 
 const mobile = z.string().trim().transform((s, ctx) => {
   const n = normalizeMobile(s);
   if (!n) ctx.addIssue({ code: "custom", message: "Enter a valid mobile number" });
   return n ?? "";
 });
-const optionalMobile = z.union([z.literal(""), mobile]).transform((v) => v || undefined);
+/** Contact number from any country, stored as +<country><number>. Without a country code it is read as Australian. */
+const contactPhone = z.string().trim().max(24).transform((s, ctx) => {
+  if (!s) return undefined;
+  const r = checkPhone(s, "AU");
+  if (r.ok) return r.phone.replace(/[^+\d]/g, "");
+  ctx.addIssue({ code: "custom", message: "Enter a valid number with country code, e.g. +61 412 345 678" });
+  return undefined;
+});
 
 export const profileInput = z.object({
   name: z.string().trim().min(2, "Enter your full name").max(80),
-  alternativePhone: optionalMobile.optional(),
+  mobile: contactPhone.optional(),
+  alternativePhone: contactPhone.optional(),
   dateOfBirth: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date")]).optional()
     .refine((v) => { if (!v) return true; const d = new Date(`${v}T00:00:00Z`); const age = (Date.now() - d.getTime()) / (365.25 * 24 * 3600 * 1000); return !Number.isNaN(d.getTime()) && age >= 13 && age <= 120; }, "Enter a valid date of birth (13+ years)"),
   gender: z.enum(["MALE", "FEMALE", "OTHER", "PREFER_NOT_TO_SAY", ""]).optional(),

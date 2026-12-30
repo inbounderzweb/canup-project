@@ -12,5 +12,6 @@ export function onRouterTransitionStart(url: string) {
   if (to.pathname === "/shop") for (const k of FILTER_KEYS) { to.searchParams.delete(k); from.searchParams.delete(k); }
   if (to.pathname === from.pathname && to.search === from.search) return;
   // Deferred: React does not allow state updates at the exact moment Next calls this.
-  window.setTimeout(() => window.dispatchEvent(new Event("canup:navigate")), 0);
+  const leaving = window.location.pathname + window.location.search;
+  window.setTimeout(() => window.dispatchEvent(new CustomEvent("canup:navigate", { detail: leaving })), 0);
 }

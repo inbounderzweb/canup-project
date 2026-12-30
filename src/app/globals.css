@@ -9,7 +9,7 @@
    Admin pages use their own tokens below and get their fonts from src/app/admin/layout.tsx. */
 @theme {
   --font-sans: var(--font-brand-body), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-brand-heading), ui-sans-serif, sans-serif;
+  --font-heading: var(--font-brand-body), ui-sans-serif, system-ui, sans-serif;
 
   --color-accent: #f63119;
   --color-accent-hover: #d4230d;

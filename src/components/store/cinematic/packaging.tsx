@@ -111,7 +111,7 @@ export function Packaging() {
             ))}
           </div>
           <p aria-hidden="true" className="text-[12px] tracking-widest text-silver uppercase">
-            {active === ITEMS.length - 1 ? "" : "Swipe → "}<span className="font-mono text-white">{active + 1}/{ITEMS.length}</span>
+            {active === ITEMS.length - 1 ? "" : "Swipe → "}<span className="tabular-nums text-white">{active + 1}/{ITEMS.length}</span>
           </p>
         </div>
 

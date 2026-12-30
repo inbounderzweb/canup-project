@@ -1,12 +1,10 @@
-// Integration test of the customer section (OTP, identity, profile, addresses, wishlist, orders, ownership/IDOR, invoice).
+// Integration test of the customer section (profile, addresses, wishlist, orders, ownership/IDOR, invoice).
 // Run: NODE_OPTIONS=--conditions=react-server npx tsx scripts/canup/test-customer.ts
 import assert from "node:assert/strict";
 import { Types } from "mongoose";
 import { connect, disconnect } from "./_env";
-import { Address, AuditLog, Order, OtpVerification, Payment, Product, RateLimitBucket, User, Wishlist } from "../../src/server/models";
-import { requestOtp, verifyOtp } from "../../src/server/auth/otp/service";
-import { userForVerifiedMobile } from "../../src/server/auth/identity";
-import { applyMobileChange, completion, updateProfile } from "../../src/server/customer/profile";
+import { Address, AuditLog, Order, Payment, Product, User, Wishlist } from "../../src/server/models";
+import { completion, updateProfile } from "../../src/server/customer/profile";
 import { profileInput } from "../../src/server/customer/schemas";
 import { deleteAddress, listAddresses, saveAddress, setDefaultAddress } from "../../src/server/customer/addresses";
 import { addToWishlist, listWishlist, removeFromWishlist, wishlistIds } from "../../src/server/customer/wishlist";
@@ -14,9 +12,7 @@ import { buildTimeline, dashboardStats, getOrder, listOrders, reorderLines } fro
 import { buildInvoice } from "../../src/server/customer/invoice";
 import { normalizeMobile, safeNext } from "../../src/lib/phone";
 
-process.env.OTP_PROVIDER = "mock"; process.env.MOCK_OTP_CODE = "123456"; process.env.OTP_MAX_ATTEMPTS = "3"; process.env.OTP_RESEND_SECONDS = "30"; process.env.OTP_MAX_SENDS_PER_HOUR = "5";
 const A = "+919000000011", B = "+919000000012", C = "+919000000013", TAG = "ZZTEST-CUST";
-const ip = "203.0.113.77";
 let count = 0;
 const ok = (m: string) => { count++; console.log("  ✓", m); };
 const addr = (o: object = {}) => ({ type: "HOME", fullName: "Test Person", phone: "9000000011", line1: "12 Test Street", city: "Mumbai", state: "Maharashtra", postalCode: "400001", country: "IN", ...o });
@@ -31,50 +27,16 @@ async function main() {
   assert.equal(safeNext("//evil.com"), "/account"); assert.equal(safeNext("https://evil.com"), "/account"); assert.equal(safeNext("/\\evil.com"), "/account"); assert.equal(safeNext("/account/orders"), "/account/orders");
   ok("open-redirect guard accepts only same-site paths");
 
-  console.log("OTP");
-  const r1 = await requestOtp({ destination: A, purpose: "LOGIN", ip }); assert(r1.ok && r1.mock);
-  const again = await requestOtp({ destination: A, purpose: "LOGIN", ip }); assert(!again.ok && (again.retryAfterSec ?? 0) > 0); ok("resend inside the cooldown is refused");
-  let v = await verifyOtp({ destination: A, purpose: "LOGIN", code: "000000", ip }); assert(!v.ok);
-  v = await verifyOtp({ destination: A, purpose: "CHANGE_MOBILE", code: "123456", ip }); assert(!v.ok); ok("wrong code rejected; a LOGIN code cannot be used for CHANGE_MOBILE");
-  v = await verifyOtp({ destination: A, purpose: "LOGIN", code: "123456", ip }); assert(v.ok); ok("correct code accepted");
-  v = await verifyOtp({ destination: A, purpose: "LOGIN", code: "123456", ip }); assert(!v.ok); ok("code is single-use (replay rejected)");
-  await OtpVerification.updateMany({ destination: A }, { resendAvailableAt: new Date(0) });
-  assert((await requestOtp({ destination: A, purpose: "LOGIN", ip })).ok);
-  for (let i = 0; i < 3; i++) v = await verifyOtp({ destination: A, purpose: "LOGIN", code: "111111", ip });
-  assert(!v.ok && /new code/i.test(v.error)); v = await verifyOtp({ destination: A, purpose: "LOGIN", code: "123456", ip }); assert(!v.ok); ok("max attempts locks the code; even the right code then fails");
-  await OtpVerification.updateMany({ destination: A }, { resendAvailableAt: new Date(0) });
-  assert((await requestOtp({ destination: A, purpose: "LOGIN", ip })).ok);
-  await OtpVerification.updateMany({ destination: A, active: true }, { expiresAt: new Date(Date.now() - 1000) });
-  v = await verifyOtp({ destination: A, purpose: "LOGIN", code: "123456", ip }); assert(!v.ok); ok("expired code rejected");
-  const stored = JSON.stringify(await OtpVerification.find({ destination: A }).lean()); assert(!stored.includes("123456")); ok("the code is never stored in plain text");
-  let blocked = false;
-  for (let i = 0; i < 8 && !blocked; i++) { await OtpVerification.updateMany({ destination: C }, { resendAvailableAt: new Date(0) }); const r = await requestOtp({ destination: C, purpose: "LOGIN", ip }); if (!r.ok) blocked = true; }
-  assert(blocked); ok("per-number hourly send limit kicks in");
-  const [x, y] = await Promise.all([verifyOtp({ destination: B, purpose: "LOGIN", code: "123456", ip }), (async () => { await requestOtp({ destination: B, purpose: "LOGIN", ip }); return null; })()]);
-  void x; void y;
-  await OtpVerification.updateMany({ destination: B }, { active: false }); await OtpVerification.deleteMany({ destination: B }); await RateLimitBucket.deleteMany({ _id: { $regex: `^otp-dest:${B.replace("+", "\\+")}` } });
-  await requestOtp({ destination: B, purpose: "LOGIN", ip });
-  const race = await Promise.all([verifyOtp({ destination: B, purpose: "LOGIN", code: "123456" }), verifyOtp({ destination: B, purpose: "LOGIN", code: "123456" })]);
-  assert.equal(race.filter((r) => r.ok).length, 1); ok("two simultaneous correct submissions: exactly one succeeds");
-
-  console.log("Identity");
-  const ua = await userForVerifiedMobile(A); assert("id" in ua && ua.created);
-  const ua2 = await userForVerifiedMobile(A); assert("id" in ua2 && !ua2.created && ua2.id === ua.id); assert.equal(await User.countDocuments({ mobile: A }), 1); ok("same number twice → one account (no duplicates)");
-  const ub = await userForVerifiedMobile(B); assert("id" in ub);
-  const u = (await User.findById(ua.id).lean()) as unknown as { roleKeys: string[] }; assert.deepEqual(u.roleKeys ?? [], []); ok("new customers get no staff roles");
-  await User.updateOne({ _id: ub.id }, { status: "SUSPENDED" }); assert("error" in (await userForVerifiedMobile(B))); await User.updateOne({ _id: ub.id }, { status: "ACTIVE" }); ok("suspended accounts cannot sign in");
-  const idA = (ua as { id: string }).id, idB = (ub as { id: string }).id;
+  // Sign-up and sign-in have their own test: scripts/canup/test-auth.ts
+  const idA = String((await User.create({ mobile: A }))._id), idB = String((await User.create({ mobile: B }))._id);
 
   console.log("Profile");
   assert(!profileInput.safeParse({ name: "Aarav Test", email: "hacker@x.com" }).success); ok("profile schema rejects an email field (email is read-only)");
   assert(!profileInput.safeParse({ name: "A" }).success); assert(!profileInput.safeParse({ name: "Aarav", dateOfBirth: "2020-01-01" }).success); assert(!profileInput.safeParse({ name: "Aarav", alternativePhone: "123" }).success); ok("short name, under-13 DOB and bad alt phone rejected");
-  const pv = profileInput.parse({ name: "Aarav Test", alternativePhone: "98765 43210", dateOfBirth: "1990-05-17", gender: "MALE" });
+  const pv = profileInput.parse({ name: "Aarav Test", mobile: "+91 90000 00011", alternativePhone: "+91 98765 43210", dateOfBirth: "1990-05-17", gender: "MALE" });
   await updateProfile(idA, pv); const after = (await User.findById(idA).lean()) as unknown as { name: string; alternativePhone: string; gender: string; mobile: string; roleKeys: string[] };
-  assert.equal(after.name, "Aarav Test"); assert.equal(after.alternativePhone, "+919876543210"); assert.equal(after.mobile, A); ok("profile saved; main mobile untouched");
-  assert.equal(completion({ name: "x", mobile: A, mobileVerified: true, email: "", avatarUrl: "", dateOfBirth: "", gender: "" }, 0).percent, 29); ok("completion percentage computed from real fields");
-  const dup = await applyMobileChange(idA, B); assert(!dup.ok); ok("changing to a number another account owns is refused");
-  assert((await applyMobileChange(idA, "+919000000014")).ok); assert.equal(((await User.findById(idA).lean()) as unknown as { mobile: string }).mobile, "+919000000014"); ok("verified mobile change applied");
-  await applyMobileChange(idA, A);
+  assert.equal(after.name, "Aarav Test"); assert.equal(after.alternativePhone, "+919876543210"); assert.equal(after.mobile, A); ok("profile saved with contact numbers in E.164");
+  assert.equal(completion({ name: "x", mobile: A, email: "", avatarUrl: "", dateOfBirth: "", gender: "" }, 0).percent, 29); ok("completion percentage computed from real fields");
 
   console.log("Addresses & ownership");
   assert(!(await saveAddress(idA, addr({ postalCode: "12345" }))).ok); assert(!(await saveAddress(idA, addr({ state: "Atlantis" }))).ok); assert(!(await saveAddress(idA, addr({ country: "US" }))).ok); assert(!(await saveAddress(idA, addr({ phone: "123" }))).ok); ok("bad PIN / state / country / phone rejected");
@@ -137,8 +99,6 @@ async function cleanup() {
   await Payment.deleteMany({ orderId: { $in: orders } }); await Order.deleteMany({ _id: { $in: orders } });
   await Address.deleteMany({ userId: { $in: users } }); await Wishlist.deleteMany({ userId: { $in: users } });
   await AuditLog.deleteMany({ actorUserId: { $in: users } });
-  await OtpVerification.deleteMany({ destination: { $in: [A, B, C] } });
-  await RateLimitBucket.deleteMany({ _id: { $regex: "^(otp-dest:\\+9190000000|otp-ip:203\\.0\\.113\\.77|otp-verify-ip:203\\.0\\.113\\.77)" } });
   await User.deleteMany({ _id: { $in: users } });
 }
 main().then(() => console.log(`\nALL ${count} CHECKS PASSED`)).catch((e) => { console.error("\nFAILED:", e.stack ?? e.message); process.exitCode = 1; }).finally(async () => { await cleanup().catch((e) => console.error("cleanup", e.message)); await disconnect(); });

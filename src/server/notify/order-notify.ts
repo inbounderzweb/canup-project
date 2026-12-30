@@ -2,8 +2,8 @@ import "server-only";
 import { after } from "next/server";
 import { Types } from "mongoose";
 import { db } from "@/server/db";
-import { Notification, Order, TestLogin } from "@/server/models";
-import { getSmsProvider } from "@/server/auth/otp/sms-provider";
+import { Notification, Order } from "@/server/models";
+import { getSmsProvider } from "./sms-provider";
 import { buildInvoiceForNotification } from "@/server/customer/invoice";
 import { emailConfigured, sendEmail, validEmail } from "./email";
 import { esc, renderOrderEmail, type EmailOrder } from "./email-template";
@@ -62,7 +62,7 @@ async function deliverSms(nid: unknown, o: O, event: OrderEvent) {
     const mobile = o.contact.phone.startsWith("+") ? o.contact.phone : `+91${o.contact.phone.replace(/\D/g, "").slice(-10)}`;
     const provider = getSmsProvider();
     if (!tplId) return void (await finish(nid, { status: "SKIPPED", lastError: `No DLT template id (set SMS_TEMPLATE_ID_${event})` }));
-    if (provider.isMock || (await TestLogin.exists({ mobile }))) return void (await finish(nid, { status: "SKIPPED", lastError: "Mock provider or test number" }));
+    if (provider.isMock) return void (await finish(nid, { status: "SKIPPED", lastError: "Mock provider" }));
     const r = await provider.send(mobile, text.replace(/\{(\w+)\}/g, (_, n: string) => vars[n] ?? ""), { templateId: tplId });
     await Notification.updateOne({ _id: nid as never }, { $set: { status: "SENT", sentAt: new Date(), providerMessageId: r.messageId, lastError: null }, $inc: { attempts: 1 } });
   } catch (e) { console.error("[notify] sms failed", o.orderNumber, event, errText(e)); await Notification.updateOne({ _id: nid as never }, { $set: { status: "FAILED", lastError: errText(e) }, $inc: { attempts: 1 } }); }

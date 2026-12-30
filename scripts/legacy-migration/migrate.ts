@@ -17,7 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import mongoose, { Types } from "mongoose";
 import { connect, disconnect } from "../canup/_env";
-import { Address, Order, Payment, Product, TestLogin, User } from "../../src/server/models";
+import { Address, Order, Payment, Product, User } from "../../src/server/models";
 import { parseDump } from "./sql-parse";
 import { SOURCE, buildPlan, type Ctx } from "./plan";
 
@@ -45,10 +45,9 @@ function loadRazorpay(file?: string): Ctx["razorpay"] {
 }
 
 async function loadContext(): Promise<Ctx> {
-  const [users, addrs, tests, products, lo, lp] = await Promise.all([
+  const [users, addrs, products, lo, lp] = await Promise.all([
     User.find({}, "mobile email roleKeys").lean() as unknown as Promise<Lean<{ mobile?: string; email?: string; roleKeys?: string[] }>[]>,
     Address.find({ deletedAt: null }, "userId line1 postalCode").lean() as unknown as Promise<Lean<{ userId: Types.ObjectId; line1: string; postalCode: string }>[]>,
-    TestLogin.find({}, "mobile").lean() as unknown as Promise<{ mobile: string }[]>,
     Product.find({}, "slug name legacyId variants._id variants.legacyId variants.sizeValue variants.sizeUnit variants.label variants.sku images.url images.sourceUrl images.sortOrder").lean() as unknown as Promise<Lean<{ slug: string; name: string; legacyId?: string; variants: { _id: Types.ObjectId; legacyId?: string; sizeValue?: number; sizeUnit?: string; label: string; sku: string }[]; images: { url: string; sourceUrl?: string; sortOrder?: number }[] }>[]>,
     Order.find({ "legacy.source": SOURCE }, "legacy.orderId").lean() as unknown as Promise<{ legacy: { orderId: number } }[]>,
     Payment.find({ "legacy.source": SOURCE }, "legacy.paymentId").lean() as unknown as Promise<{ legacy: { paymentId: number } }[]>,
@@ -56,7 +55,7 @@ async function loadContext(): Promise<Ctx> {
   return {
     existingUsers: users.map((u) => ({ _id: sid(u._id), mobile: u.mobile, email: u.email, isStaff: (u.roleKeys ?? []).length > 0 })),
     existingAddresses: addrs.map((a) => ({ userId: sid(a.userId), line1: a.line1, postalCode: a.postalCode })),
-    testMobiles: tests.map((t) => t.mobile),
+    testMobiles: [],
     products: products.map((p) => ({ _id: sid(p._id), slug: p.slug, name: p.name, legacyId: p.legacyId, variants: p.variants.map((v) => ({ ...v, _id: sid(v._id) })), images: p.images })),
     existingLegacyOrderIds: lo.map((o) => o.legacy.orderId), existingLegacyPaymentIds: lp.map((p) => p.legacy.paymentId),
     migratedAt: new Date(), razorpay: loadRazorpay(arg("razorpay-data")), releaseReview: flag("release-review"),

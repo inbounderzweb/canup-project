@@ -19,7 +19,6 @@ const NAV: (NavItem & { perm: Permission })[] = [
   { href: "/admin/campaigns", label: "Campaign leads", icon: "tag", perm: "marketing.read" },
   { href: "/admin/reports", label: "Reports", icon: "log", exact: true, perm: "dashboard.view" },
   { href: "/admin/reports/sales", label: "Sales report", icon: "cart", perm: "orders.read" },
-  { href: "/admin/reports/otp", label: "OTP usage", icon: "shield", perm: "customers.read" },
   { href: "/admin/staff", label: "Staff & roles", icon: "shield", perm: "staff.manage" },
   { href: "/admin/audit", label: "Audit log", icon: "log", perm: "audit.read" },
 ];

@@ -118,7 +118,12 @@ export async function getShopListing(s: ShopState): Promise<{ items: ShopCardDTO
 
   const query: Record<string, unknown> = { ...PUBLIC };
   if (s.cat === "featured") query._id = { $in: col?.productIds ?? [] };
-  else if (s.cat !== "all") query.categoryIds = { $in: (await categoryWithChildren(s.cat)) ?? [] }; // Consumables includes its sub-categories
+  else {
+    // Consumables includes its sub-categories; an unknown category shows everything (as the page's title does).
+    // Worked out from the rows above rather than asked again: each question to the database costs a round trip.
+    const cat = catRows.find((c) => c.slug === s.cat);
+    if (cat) query.categoryIds = { $in: catRows.filter((c) => c === cat || String(c.parentId) === String(cat._id)).map((c) => c._id) };
+  }
   const lean = (await Product.find(query, `${CARD_FIELDS} categoryIds tags ratingAverage ratingCount legacyId createdAt`).lean()) as unknown as ShopLean[];
 
   const needle = s.q.toLowerCase();

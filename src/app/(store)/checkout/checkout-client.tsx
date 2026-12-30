@@ -50,6 +50,8 @@ export function CheckoutClient({ customer, addresses, area }: { customer: { name
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const [offline, setOffline] = useState(false);
+  const [retry, setRetry] = useState(0);
   const attempt = useRef<{ sig: string; key: string } | null>(null);
   const set = (k: keyof typeof f, v: string) => setF((p) => ({ ...p, [k]: v }));
 
@@ -85,7 +87,7 @@ export function CheckoutClient({ customer, addresses, area }: { customer: { name
     setLocating(true); setPinNote(null);
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
-        const r = await reverseGeocode(pos.coords.latitude, pos.coords.longitude);
+        const r = await reverseGeocode(pos.coords.latitude, pos.coords.longitude).catch(() => ({ ok: false as const, error: "We couldn't look up your location. Please enter your PIN code instead." }));
         setLocating(false);
         if (!r.ok) { setPinNote({ tone: "warn", text: r.error }); return; }
         auto.current = { city: r.city, state: r.state };
@@ -99,10 +101,12 @@ export function CheckoutClient({ customer, addresses, area }: { customer: { name
 
   useEffect(() => {
     let live = true;
-    getCartView(lines).then((v) => live && setView(v));
-    getCheckoutQuote(lines, methodId || undefined).then((q) => { if (!live) return; setQuote(q); if (q.ok && !methodId && q.methods[0]) setMethodId(q.methods[0].id); });
+    Promise.all([
+      getCartView(lines).then((v) => { if (live) setView(v); }),
+      getCheckoutQuote(lines, methodId || undefined).then((q) => { if (!live) return; setQuote(q); if (q.ok && !methodId && q.methods[0]) setMethodId(q.methods[0].id); }),
+    ]).then(() => { if (live) setOffline(false); }, () => { if (live) setOffline(true); }); // offline or server error: say so instead of loading for ever
     return () => { live = false; };
-  }, [lines, methodId]);
+  }, [lines, methodId, retry]);
 
   const loading = view === null || quote === null;
   const empty = !loading && view.length === 0;
@@ -122,7 +126,9 @@ export function CheckoutClient({ customer, addresses, area }: { customer: { name
     // Same details → same key (retrying a dismissed payment reuses the order). Anything changed → a new order.
     const sig = JSON.stringify(payload);
     if (attempt.current?.sig !== sig) attempt.current = { sig, key: crypto.randomUUID() };
-    const res = await createCheckout({ ...payload, idempotencyKey: attempt.current.key });
+    // null = the request itself failed. Pressing Pay again reuses the same key, so it can never create a second order.
+    const res = await createCheckout({ ...payload, idempotencyKey: attempt.current.key }).catch(() => null);
+    if (!res) { setBusy(false); setMsg("We couldn't reach the server. Check your connection and try again."); return; }
     if (!res.ok) { setBusy(false); setMsg(res.error); setErrors(res.fields ?? {}); return; }
     // Best-effort: a failure to save the address must never block the payment.
     if (customer && saveIt && !picked) void saveAddressAction({ type: "HOME", fullName: f.name, phone: f.phone, line1: f.line1, line2: f.line2, landmark: f.landmark, city: f.city, state: f.state, postalCode: f.postalCode, country: "IN", makeDefault: addresses.length === 0 }).catch(() => {});
@@ -133,7 +139,8 @@ export function CheckoutClient({ customer, addresses, area }: { customer: { name
       name: "Canup", description: `Order ${res.orderNumber}`, prefill: res.prefill, theme: { color: "#53443D" },
       notes: { order: res.orderNumber },
       handler: async (r: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
-        const v = await verifyPayment({ orderNumber: res.orderNumber, accessToken: res.accessToken, ...r });
+        const v = await verifyPayment({ orderNumber: res.orderNumber, accessToken: res.accessToken, ...r }).catch(() => null);
+        if (!v) { setBusy(false); setMsg(`Your payment was sent, but we lost the connection while confirming it. Please don't pay again: contact us with order ${res.orderNumber}.`); return; }
         if (v.ok) { clear(); router.push(`/order/${v.orderNumber}?t=${encodeURIComponent(res.accessToken)}`); }
         else { setBusy(false); setMsg(v.error); }
       },
@@ -229,7 +236,12 @@ export function CheckoutClient({ customer, addresses, area }: { customer: { name
 
         <aside className="h-fit space-y-4 rounded-2xl bg-white p-5 shadow-sm md:p-6 lg:sticky lg:top-28">
           <h2 className="font-heading text-xl text-ink">Order summary</h2>
-          {loading ? <BrandLoader className="py-6 text-heading" /> : (
+          {loading && offline ? (
+            <div role="alert" className="py-4 text-center text-sm text-ink">
+              <p>We couldn’t load your order. Check your connection and try again.</p>
+              <button type="button" onClick={() => { setOffline(false); setRetry((n) => n + 1); }} className="mt-3 rounded-full border border-line-strong px-5 py-2 font-semibold">Try again</button>
+            </div>
+          ) : loading ? <BrandLoader className="py-6 text-heading" /> : (
             <ul className="divide-y divide-line">
               {view.map((l) => (
                 <li key={l.variantId} className="flex justify-between gap-3 py-2.5 text-sm"><span>{l.name} <span className="text-heading">· {l.label} × {l.paidQty}{l.freeQty > 0 && ` + ${l.freeQty} free`}</span>{l.freeQty > 0 && <span className="block text-xs text-[#2e7d32]">{l.offerLabel} – you saved {formatMoney(l.saved)}</span>}{!l.inStock && <span className="ml-1 text-red-700">(out of stock)</span>}</span><span className="font-bold">{formatMoney(l.lineTotal)}</span></li>

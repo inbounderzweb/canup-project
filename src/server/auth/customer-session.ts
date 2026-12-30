@@ -23,10 +23,10 @@ const TOUCH_EVERY_MS = 10 * 60 * 1000;
 
 export type Customer = {
   id: string; name: string; email: string; mobile: string; avatarUrl: string; sessionId: string;
-  authMethod: "OTP" | "GOOGLE" | "PASSWORD"; googleLinked: boolean;
+  authMethod: "GOOGLE" | "PASSWORD"; googleLinked: boolean;
 };
 
-export async function createCustomerSession(userId: Types.ObjectId | string, method: "OTP" | "GOOGLE"): Promise<void> {
+export async function createCustomerSession(userId: Types.ObjectId | string, method: "PASSWORD" | "GOOGLE"): Promise<void> {
   await db();
   const token = randomToken(32);
   const now = Date.now();

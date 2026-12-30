@@ -22,11 +22,10 @@ const TABS = [
 const CONSUMABLES = ["consumables", ...CONSUMABLE_LINKS.map((c) => c.href.split("cat=")[1])];
 
 export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
-  const [sp, categories] = await Promise.all([searchParams, getCategories()]);
-  const state = parseShop(sp);
+  const state = parseShop(await searchParams);
+  const [categories, { items, total, page, totalPages, facets }] = await Promise.all([getCategories(), getShopListing(state)]);
   const current = categories.find((c) => c.slug === state.cat);
   if (!current && state.cat !== "featured") state.cat = "all";
-  const { items, total, page, totalPages, facets } = await getShopListing(state);
   const title = current ? categoryLabel(current.name) : state.cat === "featured" ? "Best Sellers" : "All Products";
   const noun = current ? title : "Products";
   const tab = CONSUMABLES.includes(state.cat) ? "consumables" : state.cat;

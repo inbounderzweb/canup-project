@@ -1,14 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Outfit } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import { NavigationLoader } from "@/components/loading/navigation-loader";
 
-// Brand typography. Body: Articulat CF, the brand book's secondary font. Headings: the brand book names TBJ Cinea Sans
-// Bold; until its licensed file is available, Outfit Bold stands in. To switch, add the file to ./fonts and replace
-// `heading` with localFont({ src: "./fonts/<file>", weight: "700", variable: "--font-brand-heading", display: "swap" }).
-// The admin panel uses the same two fonts.
-const heading = Outfit({ subsets: ["latin"], weight: "700", variable: "--font-brand-heading", display: "swap" });
+// Brand typography: Articulat CF, the brand book's font we hold files for, sets everything (site and admin).
+// The brand book's heading font is TBJ Cinea Sans Bold. If its licensed file arrives, add it to ./fonts, load it here
+// with localFont({ …, variable: "--font-brand-heading" }), and point --font-heading in globals.css at that variable.
 const body = localFont({
   src: [
     { path: "./fonts/ArticulatCF-Regular.otf", weight: "400" },
@@ -37,7 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // data-theme: the homepage's dark/light choice (src/components/store/theme-toggle.tsx). The inline script applies the
     // saved choice before the first paint, so a light-theme visitor never sees a dark frame (Next.js guide:
     // "Preventing flash before hydration"); suppressHydrationWarning lets React accept the attribute it changed.
-    <html lang="en" data-theme="dark" className={`${heading.variable} ${body.variable}`} suppressHydrationWarning>
+    <html lang="en" data-theme="dark" className={body.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem("canup-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}})()` }} />
       </head>

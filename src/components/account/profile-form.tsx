@@ -2,7 +2,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { confirmMobileChange, requestMobileChange, updateProfileAction } from "@/app/actions/customer/account";
+import { updateProfileAction } from "@/app/actions/customer/account";
 import type { ProfileDTO } from "@/server/customer/profile";
 import { useToast } from "./toast";
 import { btnGhost, btnPrimary, field } from "./ui";
@@ -14,7 +14,7 @@ const L = ({ id, label, hint, err, children }: { id: string; label: string; hint
 
 export function ProfileForm({ p }: { p: ProfileDTO }) {
   const toast = useToast(); const router = useRouter(); const [pending, start] = useTransition();
-  const [f, setF] = useState({ name: p.name, alternativePhone: p.alternativePhone.replace(/^\+91/, ""), dateOfBirth: p.dateOfBirth, gender: p.gender });
+  const [f, setF] = useState({ name: p.name, mobile: p.mobile, alternativePhone: p.alternativePhone, dateOfBirth: p.dateOfBirth, gender: p.gender });
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [avatar, setAvatar] = useState(p.avatarUrl); const [up, setUp] = useState(false);
   const file = useRef<HTMLInputElement>(null);
@@ -53,36 +53,12 @@ export function ProfileForm({ p }: { p: ProfileDTO }) {
       <form onSubmit={save} className="grid gap-4 sm:grid-cols-2" noValidate>
         <L id="name" label="Full name" err={errs.name}><input id="name" className={field} value={f.name} onChange={set("name")} maxLength={80} required /></L>
         <L id="email" label="Email" hint={p.googleEmail ? "Verified by Google. Cannot be changed." : "Cannot be changed here."}><input id="email" className={field} value={p.email || "Not provided"} disabled readOnly /></L>
-        <L id="alt" label="Alternative contact (optional)" err={errs.alternativePhone} hint="Used only if we can't reach your main number."><input id="alt" className={field} inputMode="numeric" value={f.alternativePhone} onChange={set("alternativePhone")} placeholder="10-digit mobile" maxLength={14} /></L>
+        <L id="mobile" label="Phone number (optional)" err={errs.mobile} hint="Used for delivery and order questions."><input id="mobile" type="tel" autoComplete="tel" className={field} value={f.mobile} onChange={set("mobile")} placeholder="+61 412 345 678" maxLength={24} /></L>
+        <L id="alt" label="Alternative contact (optional)" err={errs.alternativePhone} hint="Used only if we can't reach your main number."><input id="alt" type="tel" className={field} value={f.alternativePhone} onChange={set("alternativePhone")} placeholder="+61 412 345 678" maxLength={24} /></L>
         <L id="dob" label="Date of birth" err={errs.dateOfBirth}><input id="dob" type="date" className={field} value={f.dateOfBirth} onChange={set("dateOfBirth")} max={new Date().toISOString().slice(0, 10)} /></L>
         <L id="gender" label="Gender" err={errs.gender}><select id="gender" className={field} value={f.gender} onChange={set("gender")}><option value="">Prefer not to say</option><option value="FEMALE">Female</option><option value="MALE">Male</option><option value="OTHER">Other</option></select></L>
         <div className="sm:col-span-2"><button className={btnPrimary} disabled={pending}>{pending ? <Busy>Saving…</Busy> : "Save changes"}</button></div>
       </form>
-      <MobileSection current={p.mobile} verified={p.mobileVerified} />
-    </div>
-  );
-}
-
-function MobileSection({ current, verified }: { current: string; verified: boolean }) {
-  const toast = useToast(); const router = useRouter(); const [pending, start] = useTransition();
-  const [mobile, setMobile] = useState(""); const [sent, setSent] = useState<{ mock: boolean } | null>(null); const [code, setCode] = useState("");
-  return (
-    <div className="rounded-2xl border border-line bg-white p-4">
-      <h3 className="font-heading text-lg text-heading">Mobile number</h3>
-      <p className="text-sm text-ink">{current ? <>{current} {verified ? <span className="text-green-700">✓ verified</span> : <span className="text-orange-700">not verified</span>}</> : "No mobile number yet. Add and verify one for order updates."}</p>
-      {!sent ? (
-        <form className="mt-3 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await requestMobileChange(mobile); if (r.ok) { setSent({ mock: r.mock }); toast("ok", r.message); } else toast("err", r.error); }); }}>
-          <input aria-label="New mobile number" className={`${field} max-w-xs`} inputMode="numeric" placeholder="New 10-digit mobile" value={mobile} onChange={(e) => setMobile(e.target.value)} />
-          <button className={btnGhost} disabled={pending || !mobile}>{current ? "Change number" : "Add number"} — send code</button>
-        </form>
-      ) : (
-        <form className="mt-3 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await confirmMobileChange(mobile, code); if (r.ok) { toast("ok", r.message ?? "Updated"); setSent(null); setMobile(""); setCode(""); router.refresh(); } else toast("err", r.error); }); }}>
-          <input aria-label="Verification code" className={`${field} max-w-[11rem] text-center tracking-widest`} inputMode="numeric" maxLength={6} placeholder="6-digit code" value={code} onChange={(e) => setCode(e.target.value)} autoFocus />
-          <button className={btnPrimary} disabled={pending || code.length !== 6}>Verify</button>
-          <button type="button" className={btnGhost} onClick={() => setSent(null)}>Cancel</button>
-          {sent.mock && <p className="w-full text-xs text-amber-800">Development mode: no SMS is sent.</p>}
-        </form>
-      )}
     </div>
   );
 }

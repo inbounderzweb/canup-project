@@ -233,7 +233,7 @@ export function Process() {
 
         <div className="relative flex h-full flex-col items-center justify-center gap-[3svh] px-5 pt-[max(7svh,80px)] pb-[4svh]">
           <div className="relative z-10 mb-[3svh] flex w-[min(84vw,calc(54svh*0.8),460px)] items-center gap-3 text-[11px] tracking-[0.25em] text-silver-dim uppercase">
-            <span className="font-mono text-gold-soft"><span data-m-count>01</span> / {String(STAGES.length).padStart(2, "0")}</span>
+            <span className="tabular-nums text-gold-soft"><span data-m-count>01</span> / {String(STAGES.length).padStart(2, "0")}</span>
             <span className="h-px flex-1 overflow-hidden bg-white/15"><span data-m-bar className="block h-full origin-left scale-x-[0.25] bg-gold" /></span>
           </div>
 
@@ -251,7 +251,7 @@ export function Process() {
                   </div>
                   <div className="pointer-events-none absolute inset-0 shadow-[inset_0_0_80px_rgba(0,0,0,0.55)]" />
                   <div data-m-dim className="pointer-events-none absolute inset-0 bg-coal opacity-0" />
-                  <span className="absolute top-3 left-3 bg-coal/75 px-2 py-1 font-mono text-[11px] tracking-widest text-gold-soft">{s.n}</span>
+                  <span className="absolute top-3 left-3 bg-coal/75 px-2 py-1 tabular-nums text-[11px] tracking-widest text-gold-soft">{s.n}</span>
                 </div>
               ))}
             </div>
@@ -276,7 +276,7 @@ export function Process() {
           <li key={s.n}>
             <div className="relative aspect-[4/5] overflow-hidden bg-coal-800">
               <LazyVideo src={src(s.video)} poster={poster(s.video)} label={`Demonstration: ${s.title}`} className="h-full w-full object-cover" />
-              <span className="absolute top-3 left-3 bg-coal/75 px-2 py-1 font-mono text-[11px] tracking-widest text-gold-soft">{s.n}</span>
+              <span className="absolute top-3 left-3 bg-coal/75 px-2 py-1 tabular-nums text-[11px] tracking-widest text-gold-soft">{s.n}</span>
             </div>
             <h3 className="cine-display mt-5 text-[28px] text-white">{s.title}</h3>
             <p className="mt-2 text-[15px] leading-7 text-silver">{s.copy}</p>

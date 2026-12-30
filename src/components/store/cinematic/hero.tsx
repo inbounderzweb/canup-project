@@ -3,6 +3,7 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import Image from "next/image";
 import { gsap, useSectionMotion } from "./motion";
+import { LOGO_WORD } from "@/lib/logo-paths";
 import Link from "next/link";
 import { ArrowRight } from "../icons";
 
@@ -69,7 +70,16 @@ const layer = "pointer-events-none absolute inset-0 h-full w-full select-none";
 // The supplied files are already compact WebP: served as-is (no second lossy encode) and fetched up front.
 const img = (src: string) => ({ src: `/images/assembly/${src}`, unoptimized: true, loading: "eager" as const, draggable: false });
 /** Giant word drawn between the background and the machine layers, so the machine stands in front of it. */
-const DEPTH_WORD = "CANUP";
+// It is the logo's own wordmark (vector outlines, not a font), cut at the gaps between its letters so each can lift in.
+const WORD_SHAPES = LOGO_WORD.match(/M[^M]*/g) ?? [];
+const DEPTH_LETTERS = [
+  { shapes: [0], from: 90, to: 146.5 }, // C
+  { shapes: [1, 2], from: 146.5, to: 195.5 }, // a (with its counter)
+  { shapes: [3], from: 195.5, to: 244 }, // n
+  { shapes: [4], from: 244, to: 293.5 }, // u
+  { shapes: [5, 6], from: 293.5, to: 337 }, // p (with its counter)
+].map((l) => ({ d: l.shapes.map((i) => WORD_SHAPES[i]).join(""), x: l.from, w: l.to - l.from }));
+const WORD_Y = 10, WORD_H = 69.2; // top of the C to the foot of the p, in logo units
 
 const FLOOR_SHADOW = "absolute left-[8%] h-[5%] w-[84%] rounded-[50%] bg-black/70 blur-md";
 
@@ -244,10 +254,12 @@ export function Hero() {
 
       {/* Depth word: after the background, before the stage, so every machine layer passes in front of it */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[17svh] flex justify-center select-none md:top-[24svh]">
-        <p data-depth className="cine-display text-[25vw] leading-none whitespace-nowrap text-white/12 light:text-white/[0.07] md:text-[20vw]">
-          {DEPTH_WORD.split("").map((c, k) => (
-            <span key={k} className="inline-block overflow-hidden align-top">
-              <span data-depth-ch className="inline-block opacity-0 motion-reduce:opacity-100">{c}</span>
+        <p data-depth className="flex text-[24vw] text-white/12 light:text-white/[0.07] md:text-[18.5vw]">
+          {DEPTH_LETTERS.map((l) => (
+            <span key={l.x} className="block overflow-hidden">
+              <svg data-depth-ch viewBox={`${l.x} ${WORD_Y} ${l.w} ${WORD_H}`} className="block h-[1em] w-auto opacity-0 motion-reduce:opacity-100">
+                <path d={l.d} fill="currentColor" fillRule="evenodd" />
+              </svg>
             </span>
           ))}
         </p>

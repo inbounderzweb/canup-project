@@ -46,3 +46,11 @@ export function abnError(value: string): string | null {
 }
 /** "51824753556" -> "51 824 753 556" */
 export const formatAbn = (value: string) => value.replace(/\s/g, "").replace(/^(\d{2})(\d{3})(\d{3})(\d{3})$/, "$1 $2 $3 $4");
+
+/** Password rules for customer accounts. 72 bytes is the most bcrypt reads; anything longer would be cut silently. */
+export function passwordError(value: string): string | null {
+  if (value.length < 8) return "Use at least 8 characters.";
+  if (new TextEncoder().encode(value).length > 72) return "That password is too long (72 characters max).";
+  if (/^(.)\1+$/.test(value) || ["password", "password1", "12345678", "123456789", "qwertyui", "qwerty123"].includes(value.toLowerCase())) return "That password is too easy to guess.";
+  return null;
+}

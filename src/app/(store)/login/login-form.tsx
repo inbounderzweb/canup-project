@@ -1,89 +1,111 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
-import { completeLoginWithName, sendLoginOtp, verifyLoginOtp, type OtpState } from "@/app/actions/customer/auth";
+import Link from "next/link";
+import { useActionState, useState, type FormEvent } from "react";
+import { signInWithEmail, signUpWithEmail, type AuthState } from "@/app/actions/customer/auth";
 import { Busy } from "@/components/loading/brand-loader";
+import { emailError, emailSuggestion, passwordError } from "@/lib/validate";
 
-type Stamped = (NonNullable<OtpState> & { at: number }) | undefined;
-const stamp = (fn: (p: OtpState, f: FormData) => Promise<OtpState>) => async (p: Stamped, f: FormData): Promise<Stamped> => {
-  const r = await fn(p, f);
-  return r && { ...r, at: Date.now() };
-};
-const sendStep = stamp(sendLoginOtp), verifyStep = stamp(verifyLoginOtp), nameStep = stamp(completeLoginWithName);
+type Mode = "signin" | "signup";
+type Fields = NonNullable<NonNullable<AuthState>["fields"]>;
 
-const input = "w-full rounded-lg border border-line bg-white px-4 py-3 text-ink outline-none focus:border-line-strong";
-const btn = "w-full rounded-full bg-accent px-6 py-3 text-snow transition hover:bg-accent disabled:opacity-60";
+const input = "h-12 w-full rounded-lg border border-line-strong bg-white px-4 text-[15px] text-ink outline-none placeholder:text-muted focus:border-accent aria-[invalid=true]:border-red-500";
 
-export function LoginForm({ next, google, initialError, mock, resendSeconds }: { next: string; google: boolean; initialError?: string; mock: boolean; resendSeconds: number }) {
-  const [sendState, send, sending] = useActionState<Stamped, FormData>(sendStep, undefined);
-  const [verifyState, verify, verifying] = useActionState<Stamped, FormData>(verifyStep, undefined);
-  const [nameState, saveName, saving] = useActionState<Stamped, FormData>(nameStep, undefined);
-  const [editedFor, setEditedFor] = useState<Stamped>(undefined);
-  // Show whichever step answered last (e.g. an expired name ticket sends the customer back to the mobile step).
-  const state = [sendState, verifyState, nameState].reduce<Stamped>((a, b) => (b && (!a || b.at > a.at) ? b : a), undefined);
-  const editing = sendState !== undefined && editedFor === sendState; // a fresh send result ends "change number" mode
-  const onName = state?.step === "name";
-  const onCode = state?.step === "code" && !editing;
-  const mobile = state?.mobile ?? "";
-  const error = state?.error ?? initialError;
-
+function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: React.ReactNode }) {
   return (
-    <div className="mt-8 rounded-2xl border border-line bg-surface p-6 shadow-sm">
-      {mock && <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="note">Development mode: OTP SMS is simulated. No message is sent{process.env.NODE_ENV !== "production" ? " — use the mock code configured for this environment." : "."}</p>}
-      {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-      {google && (
-        <>
-          <a href={`/api/auth/google?next=${encodeURIComponent(next)}`} className="flex w-full items-center justify-center gap-3 rounded-full border border-line bg-white px-6 py-3 text-ink hover:bg-surface">
-            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.5-4.1 7-10.2 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
-            Continue with Google
-          </a>
-          <div className="my-5 flex items-center gap-3 text-xs text-heading"><span className="h-px flex-1 bg-surface" />or<span className="h-px flex-1 bg-surface" /></div>
-        </>
-      )}
-      {onName ? (
-        <form action={saveName} className="space-y-4">
-          <input type="hidden" name="mobile" value={mobile} />
-          <input type="hidden" name="ticket" value={state?.ticket ?? ""} />
-          <input type="hidden" name="isNew" value={state?.isNew ? "1" : "0"} />
-          <input type="hidden" name="next" value={next} />
-          <p className="text-sm text-ink">{state?.isNew ? "Welcome! Your number is verified." : "Your number is verified."} Tell us your name to finish signing in.</p>
-          <label className="block text-sm text-ink" htmlFor="name">Your name</label>
-          <input id="name" name="name" autoComplete="name" placeholder="Full name" minLength={2} maxLength={80} required autoFocus className={input} />
-          <button className={btn} disabled={saving}>{saving ? <Busy>Saving…</Busy> : "Continue"}</button>
-        </form>
-      ) : !onCode ? (
-        <form action={send} className="space-y-4">
-          <label className="block text-sm text-ink" htmlFor="mobile">Mobile number</label>
-          <div className="flex gap-2">
-            <span className="grid place-items-center rounded-lg border border-line bg-white px-3 text-ink">+91</span>
-            <input id="mobile" name="mobile" inputMode="numeric" autoComplete="tel-national" placeholder="10-digit mobile number" defaultValue={mobile.replace(/^\+91/, "")} maxLength={14} required className={input} />
-          </div>
-          <button className={btn} disabled={sending}>{sending ? <Busy>Sending…</Busy> : "Send code"}</button>
-        </form>
-      ) : (
-        <div className="space-y-4">
-          <form action={verify} className="space-y-4">
-            <input type="hidden" name="mobile" value={mobile} />
-            <input type="hidden" name="next" value={next} />
-            <p className="text-sm text-ink">Enter the code sent to <strong>{mobile.replace(/^\+91/, "+91 ")}</strong>. {state?.info}</p>
-            <input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="\d{4,6}" maxLength={6} placeholder="4-digit code" aria-label="Verification code" required autoFocus className={`${input} text-center tracking-[0.5em]`} />
-            <button className={btn} disabled={verifying}>{verifying ? <Busy>Verifying…</Busy> : "Verify & sign in"}</button>
-          </form>
-          <form action={send} className="flex items-center justify-between text-sm">
-            <input type="hidden" name="mobile" value={mobile} /><input type="hidden" name="resend" value="1" />
-            <button type="button" onClick={() => setEditedFor(sendState)} className="text-heading underline">Change number</button>
-            <Resend key={String(sendState?.resendAfterSec) + String(sending)} seconds={sendState?.resendAfterSec ?? resendSeconds} sending={sending} />
-          </form>
-        </div>
-      )}
-      <p className="mt-5 text-center text-xs text-heading">By continuing you agree to our terms and privacy policy.</p>
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-[14px] font-medium text-ink">{label}</label>
+      {children}
+      {error && <p id={`${id}-err`} role="alert" className="mt-1.5 text-[13px] text-sale">{error}</p>}
     </div>
   );
 }
 
-/** Counts down on its own; remounted (via key) whenever a new code is sent, so no state is set from an effect body. */
-function Resend({ seconds, sending }: { seconds: number; sending: boolean }) {
-  const [left, setLeft] = useState(seconds);
-  useEffect(() => { if (left <= 0) return; const t = setTimeout(() => setLeft((l) => l - 1), 1000); return () => clearTimeout(t); }, [left]);
-  return <button disabled={left > 0 || sending} className="text-heading underline disabled:no-underline disabled:opacity-60">{left > 0 ? `Resend in ${left}s` : "Resend code"}</button>;
+export function LoginForm({ next, google, initialError, initialMode }: { next: string; google: boolean; initialError?: string; initialMode: Mode }) {
+  const [mode, setMode] = useState<Mode>(initialMode);
+  const [fromGoogle, setFromGoogle] = useState(initialError);
+  const choose = (m: Mode) => { setMode(m); setFromGoogle(undefined); };
+  const [typed, setTyped] = useState(""); // the email carries over when switching between the two tabs
+  const signup = mode === "signup";
+  return (
+    <>
+      <h1 className="text-center font-heading text-[32px] leading-tight font-bold text-heading">{signup ? "Create your account" : "Welcome back"}</h1>
+      <p className="mt-2 text-center text-body">Track orders, save addresses and keep a wishlist.</p>
+      <div className="mt-8 rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-7">
+        <div role="tablist" aria-label="Sign in or create an account" className="mb-6 grid grid-cols-2 gap-1 rounded-full border border-line-strong p-1">
+          {([["signin", "Sign in"], ["signup", "Create account"]] as const).map(([m, label]) => (
+            <button key={m} type="button" role="tab" id={`tab-${m}`} aria-selected={mode === m} aria-controls="auth-panel" onClick={() => choose(m)}
+              className={`rounded-full py-2.5 text-[14px] font-semibold transition-colors ${mode === m ? "bg-accent text-snow" : "text-body hover:text-ink"}`}>{label}</button>
+          ))}
+        </div>
+        {google && (
+          <>
+            <a href={`/api/auth/google?next=${encodeURIComponent(next)}`} className="flex h-12 w-full items-center justify-center gap-3 rounded-full border border-line-strong bg-white text-[15px] font-medium text-ink transition-colors hover:border-navy">
+              <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.9 2.4 30.4 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.5-4.1 7-10.2 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+              Continue with Google
+            </a>
+            <div className="my-5 flex items-center gap-3 text-[13px] text-muted"><span className="h-px flex-1 bg-line-strong" />or with email<span className="h-px flex-1 bg-line-strong" /></div>
+          </>
+        )}
+        {/* key: each tab starts with its own clean errors */}
+        <EmailForm key={mode} signup={signup} next={next} initialError={fromGoogle} email={typed} onEmail={setTyped} />
+        <p className="mt-6 text-center text-[14px] text-body">
+          {signup ? "Already have an account?" : "New to Canup?"}{" "}
+          <button type="button" onClick={() => choose(signup ? "signin" : "signup")} className="font-semibold text-accent hover:underline">{signup ? "Sign in" : "Create an account"}</button>
+        </p>
+      </div>
+    </>
+  );
+}
+
+function EmailForm({ signup, next, initialError, email, onEmail }: { signup: boolean; next: string; initialError?: string; email: string; onEmail: (v: string) => void }) {
+  const [state, submit, pending] = useActionState<AuthState, FormData>(signup ? signUpWithEmail : signInWithEmail, undefined);
+  const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
+  const [local, setLocal] = useState<Fields | null>(null); // browser checks; null = show what the server said
+  const errors: Fields = local ?? state?.fields ?? {};
+  const message = local ? undefined : state ? state.error : initialError;
+
+  const checks: Record<keyof Fields, () => string | null> = {
+    name: () => (!signup || name.trim().length >= 2 ? null : "Enter your name."),
+    email: () => emailError(email),
+    password: () => (signup ? passwordError(password) : password ? null : "Enter your password."),
+  };
+  const checkAll = (e: FormEvent) => {
+    const found: Fields = {};
+    for (const k of ["name", "email", "password"] as const) { const m = checks[k](); if (m) found[k] = m; }
+    if (Object.keys(found).length) { e.preventDefault(); setLocal(found); document.getElementById(Object.keys(found)[0])?.focus(); } else setLocal(null);
+  };
+  const leave = (k: keyof Fields, value: string) => { if (value) setLocal((x) => ({ ...(x ?? state?.fields), [k]: checks[k]() ?? undefined })); };
+  const fix = (k: keyof Fields) => setLocal((x) => ((x ?? state?.fields)?.[k] ? { ...(x ?? state?.fields), [k]: undefined } : x));
+  const aria = (k: keyof Fields) => ({ id: k, name: k, "aria-invalid": !!errors[k], "aria-describedby": errors[k] ? `${k}-err` : undefined, onBlur: (e: { target: { value: string } }) => leave(k, e.target.value) });
+  const suggestion = emailSuggestion(email);
+
+  return (
+    <form id="auth-panel" role="tabpanel" aria-labelledby={`tab-${signup ? "signup" : "signin"}`} action={submit} onSubmit={checkAll} noValidate className="space-y-4">
+      {message && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2.5 text-[14px] text-red-800">{message}</p>}
+      <input type="hidden" name="next" value={next} />
+      {signup && (
+        <Field id="name" label="Full name" error={errors.name}>
+          <input {...aria("name")} autoComplete="name" maxLength={80} value={name} onChange={(e) => { setName(e.target.value); fix("name"); }} className={input} />
+        </Field>
+      )}
+      <Field id="email" label="Email" error={errors.email}>
+        <input {...aria("email")} type="email" autoComplete={signup ? "email" : "username"} maxLength={254} placeholder="name@company.com" value={email} onChange={(e) => { onEmail(e.target.value); fix("email"); }} className={input} />
+        {suggestion && <p className="mt-1.5 text-[13px] text-body">Did you mean <button type="button" onClick={() => { onEmail(suggestion); fix("email"); }} className="font-semibold text-accent underline">{suggestion}</button>?</p>}
+      </Field>
+      <Field id="password" label="Password" error={errors.password}>
+        <div className="relative">
+          <input {...aria("password")} type={show ? "text" : "password"} autoComplete={signup ? "new-password" : "current-password"} maxLength={200} value={password} onChange={(e) => { setPassword(e.target.value); fix("password"); }} className={`${input} pr-16`} />
+          <button type="button" onClick={() => setShow((v) => !v)} aria-pressed={show} aria-label={show ? "Hide password" : "Show password"} className="absolute inset-y-0 right-0 px-4 text-[13px] font-semibold text-body hover:text-ink">{show ? "Hide" : "Show"}</button>
+        </div>
+        {signup && !errors.password && <p className="mt-1.5 text-[13px] text-muted">At least 8 characters.</p>}
+      </Field>
+      <button disabled={pending} className="h-12 w-full rounded-full bg-accent text-[15px] font-bold text-snow transition-colors hover:bg-accent-hover disabled:opacity-60">
+        {pending ? <Busy>{signup ? "Creating account…" : "Signing in…"}</Busy> : signup ? "Create account" : "Sign in"}
+      </button>
+      {!signup && <p className="text-center text-[13px] text-muted">Forgot your password? Continue with Google using the same email, or <Link href="/support" className="text-ink underline">contact support</Link>.</p>}
+    </form>
+  );
 }

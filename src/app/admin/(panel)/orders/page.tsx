@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Badge, PageHeader, Pagination, Table, button, formatDate, formatMoney, inputCls } from "@/components/admin/ui";
 import { requireAdminPage } from "@/server/auth/guard";
 import { db } from "@/server/db";
-import { Order, TestLogin } from "@/server/models";
+import { Order } from "@/server/models";
 import { ORDER_STATUS, PAYMENT_STATUS } from "@/server/models/commerce";
 import { escapeRe } from "@/server/admin/products";
 import { DEFAULT_PAGE_SIZE, dateRange, one, pageParam, qs, sizeParam, sortParam } from "@/server/admin/util";
@@ -35,7 +35,6 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
   if (q) { const re = new RegExp(escapeRe(q), "i"); filter.$or = [{ orderNumber: re }, { "contact.phone": re }, { "contact.name": re }, { "contact.email": re }]; }
   type O = { orderNumber: string; status: string; paymentStatus: string; grandTotal: number; placedAt: Date; contact: { name: string; phone: string }; items: unknown[]; legacy?: { source?: string }; seenAt?: Date };
   const [total, rows] = await Promise.all([Order.countDocuments(filter), Order.find(filter, "orderNumber status paymentStatus grandTotal placedAt contact items legacy.source seenAt").sort(sort.mongo).skip((page - 1) * size).limit(size).lean() as unknown as Promise<O[]>]);
-  const testPhones = new Set(((await TestLogin.find({}, "mobile").lean()) as unknown as { mobile: string }[]).map((t) => t.mobile));
   const base = { q, status, payment, source, from, to, sort: sort.key === "placed" && sort.dir === "desc" ? "" : sort.key, dir: sort.key === "placed" && sort.dir === "desc" ? "" : sort.dir, size: size === DEFAULT_PAGE_SIZE ? "" : size };
   const url = (o: Record<string, string | number | undefined>) => `/admin/orders?${qs({ ...base, ...o })}`;
   const filtered = !!(q || status || payment || source || from || to);
@@ -58,7 +57,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
         {rows.map((o) => (
           <tr key={o.orderNumber} className="hover:bg-a-raised/60">
             <td><Link href={`/admin/orders/${o.orderNumber}`} className="font-medium text-a-accent underline">{o.orderNumber}</Link>{o.legacy?.source && <> <Badge tone="neutral">imported</Badge></>}{!o.seenAt && !o.legacy?.source && o.paymentStatus === "CAPTURED" && <> <Badge tone="warn">new</Badge></>}</td>
-            <td>{o.contact.name} {testPhones.has(o.contact.phone) && <Badge tone="warn">test</Badge>}<br /><span className="text-xs text-a-muted">{o.contact.phone}</span></td><td>{o.items.length}</td>
+            <td>{o.contact.name}<br /><span className="text-xs text-a-muted">{o.contact.phone}</span></td><td>{o.items.length}</td>
             <td><Badge tone={tone(o.status)}>{o.status.toLowerCase().replace(/_/g, " ")}</Badge></td>
             <td><Badge tone={o.paymentStatus === "CAPTURED" ? "ok" : o.paymentStatus.includes("REFUND") ? "danger" : "warn"}>{o.paymentStatus.toLowerCase().replace(/_/g, " ")}</Badge></td>
             <td>{formatMoney(o.grandTotal)}</td><td className="whitespace-nowrap text-a-muted">{formatDate(o.placedAt)}</td>

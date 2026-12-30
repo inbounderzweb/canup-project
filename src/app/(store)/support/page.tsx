@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Breadcrumb } from "@/components/store/breadcrumb";
-import { ArrowRight, BagIcon, ChatIcon, ChevronDown, SparkIcon, TruckIcon, WhatsAppIcon } from "@/components/store/icons";
+import { ArrowRight, BagIcon, ChatIcon, ChevronDown, TruckIcon, WhatsAppIcon } from "@/components/store/icons";
 import { CONSUMABLE_LINKS, WHATSAPP_URL } from "@/components/store/site-config";
 import { enquiryHref } from "@/lib/enquiry";
 
@@ -16,8 +16,7 @@ type Channel = { title: string; text: string; href: string; cta: string; icon: R
 const CHANNELS: Channel[] = [
   { title: "Chat on WhatsApp", text: "The quickest way to reach our team: send your machine model and a photo or short video of the issue.", href: WHATSAPP_URL, cta: "Start a chat", icon: <WhatsAppIcon className="h-6 w-6" />, external: true, primary: true },
   { title: "Track an order", text: "See the status and delivery updates of your orders in your account.", href: "/account/orders", cta: "My orders", icon: <TruckIcon className="h-6 w-6" /> },
-  { title: "General enquiry", text: "Machines, consumables, custom printing or bulk orders: tell us what you need.", href: enquiryHref("general"), cta: "Send an enquiry", icon: <SparkIcon className="h-6 w-6" /> },
-  { title: "Send a message", text: "Not urgent? Write to us and we’ll get back to you.", href: "/contact", cta: "Contact form", icon: <ChatIcon className="h-6 w-6" /> },
+  { title: "General enquiry", text: "Machines, consumables, custom printing or bulk orders: tell us what you need.", href: "/contact", cta: "Send an enquiry", icon: <ChatIcon className="h-6 w-6" /> },
 ];
 
 const FAQS: { q: string; a: ReactNode }[] = [
@@ -40,7 +39,7 @@ export default function SupportPage() {
           Setting up a machine, choosing the right cans, containers or leads, or checking on an order: pick the quickest way to reach us.
         </p>
 
-        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+        <ul className="mt-10 grid gap-4 md:grid-cols-3 lg:gap-5">
           {CHANNELS.map((c) => (
             <li key={c.title} className="reveal">
               <a href={c.href} {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
