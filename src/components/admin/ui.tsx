@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatMoney } from "@/lib/currency";
+import { fmtDate } from "@/lib/format";
 
 export const btn = {
   base: "inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-a-accent disabled:cursor-not-allowed disabled:opacity-50",
@@ -143,7 +144,7 @@ export function Pagination({ page, pages, href, total, size, sizes = [10, 25, 50
 }
 
 export { formatMoney };
-export const formatDate = (d: Date | string) => new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(d));
+export const formatDate = (d: Date | string) => fmtDate(d, true);
 
 export function Icon({ name, className = "h-5 w-5" }: { name: keyof typeof ICONS; className?: string }) {
   return (
@@ -173,5 +174,6 @@ const ICONS = {
   copy: ["M9 9h11v11H9z", "M5 15V4h11"],
   check: ["M5 12l5 5 9-10"],
   tag: ["M3 12l9-9h8v8l-9 9z", "M16 8h.01"],
+  chart: ["M4 20h16", "M7 16v-5", "M12 16V5", "M17 16v-8"],
   log: ["M5 4h14v16H5z", "M9 9h6", "M9 13h6", "M9 17h3"],
 };

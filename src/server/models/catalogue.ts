@@ -3,10 +3,10 @@ import { CAN_TYPE_VALUES, UNITS } from "@/server/catalogue/can-config";
 import { ACTIVE_STATUS, ObjectId, defineModel, int, money, seoSchema } from "./_shared";
 
 // ── Brand ──────────────────────────────────────────────────────────────────
-// HOUSE = the seller's own brand (Canup). INSPIRATION = legacy (unused for cans).
+// HOUSE = the seller's own brand (Canup). 
 const brandSchema = new Schema(
   {
-    kind: { type: String, enum: ["HOUSE", "INSPIRATION"], required: true },
+    kind: { type: String, enum: ["HOUSE"], required: true },
     name: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true },
     description: String,
@@ -25,7 +25,6 @@ export const Brand = defineModel("Brand", brandSchema, "brands");
 const categorySchema = new Schema(
   {
     parentId: { type: ObjectId, ref: "Category", default: null },
-    legacyId: String,
     name: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true },
     description: String,
@@ -37,13 +36,12 @@ const categorySchema = new Schema(
   },
   { timestamps: true },
 );
-categorySchema.index({ legacyId: 1 }, { unique: true, partialFilterExpression: { legacyId: { $type: "string" } } });
 categorySchema.index({ parentId: 1, sortOrder: 1 });
 export type CategoryDoc = InferSchemaType<typeof categorySchema>;
 export const Category = defineModel("Category", categorySchema, "categories");
 
 // ── Product (variants + images embedded) ───────────────────────────────────
-// Bulk price tier: unit price (paise) applies when minQty <= qty <= maxQty (null = open-ended).
+// Bulk price tier: unit price (cents) applies when minQty <= qty <= maxQty (null = open-ended).
 const tierSchema = new Schema(
   { minQty: { ...int(1), required: true }, maxQty: { type: Number, min: 1, default: null, validate: { validator: (v: unknown) => v == null || Number.isInteger(v), message: "{PATH} must be an integer" } },
     price: { ...money(), required: true } },
@@ -52,7 +50,6 @@ const tierSchema = new Schema(
 
 const variantSchema = new Schema(
   {
-    legacyId: String, // `vid` on the legacy site
     sku: { type: String, required: true, trim: true },
     sizeValue: Number,
     sizeUnit: { type: String, default: "ml" },
@@ -73,7 +70,7 @@ const variantSchema = new Schema(
   },
   { timestamps: true },
 );
-// A variant that can be sold must have a coherent price. Invalid legacy prices are kept, inactive, for correction.
+// A variant that can be sold must have a coherent price. Invalid prices are kept, inactive, for correction.
 variantSchema.pre("validate", function () {
   if (this.isActive && this.salePrice > this.regularPrice) {
     this.invalidate("salePrice", `salePrice (${this.salePrice}) exceeds regularPrice (${this.regularPrice}) on an active variant`);
@@ -90,19 +87,17 @@ const imageSchema = new Schema({
   bytes: int(0),
   sha256: String,
   sortOrder: { ...int(0), default: 0 },
-  sourceUrl: String, // legacy origin
 });
 
 export const PRODUCT_STATUS = ["DRAFT", "ACTIVE", "ARCHIVED"] as const;
-export const GENDERS = ["MEN", "WOMEN", "UNISEX"] as const;
 
 // B2B commercial settings. Every field optional: products without `b2b` behave as before.
 const b2bSchema = new Schema(
   {
     unit: { type: String, enum: UNITS, default: "PIECE" },
     moq: { ...int(1), default: 1 },
-    gstRate: { type: Number, min: 0, max: 100 },
-    priceIncludesGst: { type: Boolean, default: true },
+    taxRate: { type: Number, min: 0, max: 100 },
+    priceIncludesTax: { type: Boolean, default: true },
     sampleAvailable: { type: Boolean, default: false },
     customQuoteRequired: { type: Boolean, default: false },
     packaging: {
@@ -113,7 +108,7 @@ const b2bSchema = new Schema(
     },
     customization: {
       printing: Boolean, logo: Boolean, colour: Boolean, size: Boolean, design: Boolean,
-      printMethod: String, moq: int(1), chargesPaise: money(),
+      printMethod: String, moq: int(1), chargesCents: money(),
     },
     order: {
       bulkEnabled: { type: Boolean, default: true }, maxQty: int(1), increment: { ...int(1), default: 1 },
@@ -126,7 +121,6 @@ const b2bSchema = new Schema(
 
 const productSchema = new Schema(
   {
-    legacyId: String, // id on ikonixperfumer.com; drives /product-details/:pid redirects
     name: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true },
     subtitle: String,
@@ -134,7 +128,7 @@ const productSchema = new Schema(
     shortDescription: String,
     videoUrl: String, // YouTube watch URL (src/lib/youtube.ts): product-page video and its QR code
     status: { type: String, enum: PRODUCT_STATUS, default: "DRAFT" },
-    // ── B2B can catalogue (all optional; legacy product fields above/below are left untouched) ──
+    // ── B2B can catalogue (all optional) ──
     productCode: String, // unique when present
     canType: { type: String, enum: [...CAN_TYPE_VALUES, null], default: null },
     specs: { type: Schema.Types.Mixed, default: undefined }, // product-level specifications, keyed by SpecKey
@@ -143,21 +137,8 @@ const productSchema = new Schema(
     applications: { type: [String], default: [] }, // industry / application
     b2b: { type: b2bSchema, default: undefined },
     brandId: { type: ObjectId, ref: "Brand", default: null },
-    inspiredByBrandId: { type: ObjectId, ref: "Brand", default: null },
-    inspiredByName: String,
     categoryIds: { type: [{ type: ObjectId, ref: "Category" }], default: [] },
     primaryCategoryId: { type: ObjectId, ref: "Category", default: null },
-    concentration: String, // EDP / EDT / Parfum: not in legacy data
-    gender: { type: String, enum: [...GENDERS, null], default: null },
-    fragranceFamily: String,
-    launchYear: Number,
-    perfumers: { type: [String], default: [] },
-    notes: {
-      top: { type: [String], default: [] },
-      middle: { type: [String], default: [] },
-      base: { type: [String], default: [] },
-    },
-    ingredients: { type: [String], default: [] },
     variants: { type: [variantSchema], default: [] },
     images: { type: [imageSchema], default: [] },
     primaryImageId: { type: ObjectId, default: null },
@@ -170,7 +151,6 @@ const productSchema = new Schema(
     ratingCount: { ...int(0), default: 0 },
     // Source-data problems that keep the product in DRAFT until an admin resolves them.
     reviewIssues: { type: [String], default: [] },
-    legacy: { stockStatus: String, sourceUrl: String }, // the legacy API only exposed in/out of stock
     publishedAt: Date,
     deletedAt: Date,
   },
@@ -183,19 +163,15 @@ productSchema.pre("save", function () {
   const bps = active.filter((v) => v.regularPrice > 0).map((v) => Math.round(((v.regularPrice - v.salePrice) / v.regularPrice) * 10000));
   this.maxDiscountBps = bps.length ? Math.max(0, ...bps) : undefined;
 });
-productSchema.index({ legacyId: 1 }, { unique: true, partialFilterExpression: { legacyId: { $type: "string" } } });
 productSchema.index({ "variants.sku": 1 }, { unique: true }); // unique across all products
-productSchema.index({ "variants.legacyId": 1 }, { unique: true, partialFilterExpression: { "variants.legacyId": { $type: "string" } } });
 productSchema.index({ status: 1, deletedAt: 1, publishedAt: -1 });
 productSchema.index({ categoryIds: 1, status: 1 });
-productSchema.index({ inspiredByBrandId: 1, status: 1 });
-productSchema.index({ gender: 1, status: 1 });
 productSchema.index({ minSalePrice: 1 });
 productSchema.index({ soldCount: -1 });
 productSchema.index({ maxDiscountBps: -1 });
 productSchema.index(
-  { name: "text", inspiredByName: "text", subtitle: "text", "variants.sku": "text" },
-  { weights: { name: 10, inspiredByName: 6, subtitle: 3, "variants.sku": 8 }, name: "product_search" },
+  { name: "text", subtitle: "text", "variants.sku": "text" },
+  { weights: { name: 10, subtitle: 3, "variants.sku": 8 }, name: "product_search" },
 );
 productSchema.index({ productCode: 1 }, { unique: true, partialFilterExpression: { productCode: { $type: "string" } } });
 productSchema.index({ canType: 1, status: 1 });

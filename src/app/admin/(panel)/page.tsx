@@ -6,18 +6,15 @@ import { requireAdminPage } from "@/server/auth/guard";
 import { db } from "@/server/db";
 import { Inventory, Order, Product, User } from "@/server/models";
 import { one } from "@/server/admin/util";
+import { COD_DUE, COUNTED_SALE as COUNTED } from "@/server/commerce/sales";
+import { DATE_LOCALE, STORE_TZ, addDays, fromStoreTime, storeDay } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
 const DAY = 24 * 3600 * 1000;
 const clock = () => Date.now();
-const IST = 5.5 * 3600 * 1000;
-/** YYYY-MM-DD of a moment in India time. */
-const istDay = (t: number) => new Date(t + IST).toISOString().slice(0, 10);
-const shortDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+const shortDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(DATE_LOCALE, { day: "numeric", month: "short", timeZone: "UTC" });
 const RANGES = [7, 30, 90] as const;
-/** Excludes orders that no longer count as sales. */
-const COUNTED = { paymentStatus: "CAPTURED", status: { $nin: ["CANCELLED", "REFUNDED"] } };
 
 export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
   const admin = await requireAdminPage("dashboard.view");
@@ -26,22 +23,23 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
   const can = (p: Parameters<typeof admin.permissions.has>[0]) => admin.permissions.has(p);
   const r = Number(one(sp.range)); const range = (RANGES as readonly number[]).includes(r) ? r : 30;
 
-  // One daily series (India-time days) covering 2x the longest range, so every period and its previous period come from it.
-  const now = clock(); const HISTORY = 180;
-  const days = Array.from({ length: HISTORY }, (_, i) => istDay(now - (HISTORY - 1 - i) * DAY));
-  const since = new Date(`${days[0]}T00:00:00+05:30`);
-  const [active, drafts, customers, pendingOrders, lowStock, recent, salesRows, userRows, allTime, statusRows, topRows] = await Promise.all([
+  // One daily series (store-time days) covering 2x the longest range, so every period and its previous period come from it.
+  const now = clock(); const today = storeDay(now); const HISTORY = 180;
+  const days = Array.from({ length: HISTORY }, (_, i) => addDays(today, i - HISTORY + 1));
+  const since = fromStoreTime(days[0]);
+  const [active, drafts, customers, pendingOrders, lowStock, recent, salesRows, userRows, allTime, statusRows, topRows, codRows] = await Promise.all([
     Product.countDocuments({ status: "ACTIVE", deletedAt: null }),
     Product.countDocuments({ status: "DRAFT", deletedAt: null }),
     can("customers.read") ? User.countDocuments({ "roleKeys.0": { $exists: false }, status: { $ne: "DELETED" } }) : Promise.resolve(null),
     can("orders.read") ? Order.countDocuments({ status: { $in: ["CONFIRMED", "PROCESSING", "PACKED"] } }) : Promise.resolve(null),
     can("products.read") ? Inventory.countDocuments({ tracked: true, $expr: { $lte: [{ $subtract: ["$onHand", "$reserved"] }, "$lowStockThreshold"] } }) : Promise.resolve(null),
     can("orders.read") ? Order.find({}, "orderNumber status paymentStatus grandTotal placedAt contact.name").sort({ placedAt: -1 }).limit(10).lean() : Promise.resolve([]),
-    can("orders.read") ? Order.aggregate([{ $match: { ...COUNTED, placedAt: { $gte: since } } }, { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$placedAt", timezone: "Asia/Kolkata" } }, total: { $sum: "$grandTotal" }, n: { $sum: 1 } } }]) : Promise.resolve(null),
-    can("customers.read") ? User.aggregate([{ $match: { "roleKeys.0": { $exists: false }, status: { $ne: "DELETED" }, createdAt: { $gte: since } } }, { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "Asia/Kolkata" } }, n: { $sum: 1 } } }]) : Promise.resolve(null),
+    can("orders.read") ? Order.aggregate([{ $match: { ...COUNTED, placedAt: { $gte: since } } }, { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$placedAt", timezone: STORE_TZ } }, total: { $sum: "$grandTotal" }, n: { $sum: 1 } } }]) : Promise.resolve(null),
+    can("customers.read") ? User.aggregate([{ $match: { "roleKeys.0": { $exists: false }, status: { $ne: "DELETED" }, createdAt: { $gte: since } } }, { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: STORE_TZ } }, n: { $sum: 1 } } }]) : Promise.resolve(null),
     can("orders.read") ? Order.aggregate([{ $match: COUNTED }, { $group: { _id: null, total: { $sum: "$grandTotal" }, n: { $sum: 1 } } }]) : Promise.resolve(null),
     can("orders.read") ? Order.aggregate([{ $match: { placedAt: { $gte: new Date(now - range * DAY) }, $or: [{ status: { $ne: "PENDING" } }, { paymentStatus: "CAPTURED" }] } }, { $group: { _id: "$status", n: { $sum: 1 } } }, { $sort: { n: -1 } }]) : Promise.resolve(null),
     can("orders.read") ? Order.aggregate([{ $match: { ...COUNTED, placedAt: { $gte: new Date(now - range * DAY) } } }, { $unwind: "$items" }, { $group: { _id: "$items.productName", units: { $sum: { $add: ["$items.quantity", "$items.freeQuantity"] } }, revenue: { $sum: "$items.lineTotal" } } }, { $sort: { revenue: -1 } }, { $limit: 6 }]) : Promise.resolve(null),
+    can("orders.read") ? Order.aggregate([{ $match: { ...COD_DUE, status: "DELIVERED" } }, { $group: { _id: null, total: { $sum: "$grandTotal" }, n: { $sum: 1 } } }]) : Promise.resolve(null),
   ]);
 
   const salesBy = new Map((salesRows as { _id: string; total: number; n: number }[] | null ?? []).map((x) => [x._id, x]));
@@ -53,17 +51,19 @@ export default async function Dashboard({ searchParams }: PageProps<"/admin">) {
   const ordCur = sum(N - range, N, cnt), usrCur = sum(N - range, N, usr), usrPrev = sum(prevStart, N - range, usr);
   const delta = (a: number, b: number) => (b === 0 ? (a === 0 ? null : "new") : `${a >= b ? "▲" : "▼"} ${Math.abs(Math.round(((a - b) / b) * 100))}%`);
   const total = (allTime as { total: number; n: number }[] | null)?.[0];
+  const cash = (codRows as { total: number; n: number }[] | null)?.[0];
   const period = (label: string, from: number, to = N) => ({ label, amount: sum(from, to, rev), orders: sum(from, to, cnt) });
   const recentSales = [period("Today", N - 1), period("Yesterday", N - 2, N - 1), period("Last 7 days", N - 7), period("Last 30 days", N - 30)];
 
   const tiles: { label: string; value: string; href?: string; note?: string }[] = [
     ...(salesRows ? [
-      { label: "Total sales (all time)", value: formatMoney(total?.total ?? 0), note: `${(total?.n ?? 0).toLocaleString("en-US")} paid orders`, href: "/admin/orders?payment=CAPTURED" },
-      { label: `Sales, last ${range} days`, value: formatMoney(revCur), note: `${delta(revCur, revPrev) ?? "no change"} vs previous ${range} days`, href: "/admin/orders?payment=CAPTURED" },
+      { label: "Total sales (all time)", value: formatMoney(total?.total ?? 0), note: `${(total?.n ?? 0).toLocaleString("en-US")} orders, paid or cash on delivery`, href: "/admin/orders" },
+      { label: `Sales, last ${range} days`, value: formatMoney(revCur), note: `${delta(revCur, revPrev) ?? "no change"} vs previous ${range} days`, href: "/admin/orders" },
       { label: `Orders, last ${range} days`, value: String(ordCur), note: `Average order ${formatMoney(ordCur ? Math.round(revCur / ordCur) : 0)}`, href: "/admin/orders" },
     ] : []),
     ...(customers !== null ? [{ label: `New customers, last ${range} days`, value: String(usrCur), note: `${delta(usrCur, usrPrev) ?? "no change"} · ${customers.toLocaleString("en-US")} in total`, href: "/admin/customers" }] : []),
-    ...(pendingOrders !== null ? [{ label: "Orders to fulfil", value: String(pendingOrders), href: "/admin/orders?status=CONFIRMED" }] : []),
+    ...(codRows ? [{ label: "Cash to collect", value: formatMoney(cash?.total ?? 0), note: `${cash?.n ?? 0} delivered orders`, href: "/admin/shipments?stage=cash" }] : []),
+    ...(pendingOrders !== null ? [{ label: "Orders to fulfil", value: String(pendingOrders), href: "/admin/shipments" }] : []),
     { label: "Published products", value: active.toLocaleString("en-US"), href: "/admin/products?status=ACTIVE", note: `${drafts} drafts` },
     ...(lowStock !== null ? [{ label: "Low stock sizes", value: String(lowStock), note: "tracked items only", href: "/admin/products" }] : []),
   ];

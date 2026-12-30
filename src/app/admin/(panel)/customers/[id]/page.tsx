@@ -6,6 +6,7 @@ import { CustomerActions } from "@/components/admin/people";
 import { requireAdminPage } from "@/server/auth/guard";
 import { db } from "@/server/db";
 import { Address, Order, User } from "@/server/models";
+import { addressLines } from "@/lib/countries";
 
 export const metadata: Metadata = { title: "Customer" };
 
@@ -18,7 +19,7 @@ export default async function CustomerPage({ params }: PageProps<"/admin/custome
   const u = (await User.findOne({ _id: id, "roleKeys.0": { $exists: false }, status: { $ne: "DELETED" } }).lean()) as unknown as U | null;
   if (!u) notFound();
   type O = { orderNumber: string; status: string; paymentStatus: string; grandTotal: number; placedAt: Date };
-  type A = { fullName: string; phone: string; line1: string; line2?: string; city: string; state: string; postalCode: string };
+  type A = { fullName: string; phone: string; line1: string; line2?: string; city: string; landmark?: string; state?: string; postalCode?: string; country?: string };
   const [orders, addresses] = await Promise.all([
     Order.find({ userId: u._id }, "orderNumber status paymentStatus grandTotal placedAt").sort({ placedAt: -1 }).limit(50).lean() as unknown as Promise<O[]>,
     Address.find({ userId: u._id, deletedAt: null }).lean() as unknown as Promise<A[]>,
@@ -42,7 +43,7 @@ export default async function CustomerPage({ params }: PageProps<"/admin/custome
         </Card>
         <Card title={`Addresses (${addresses.length})`}>
           {addresses.length === 0 ? <p className="text-sm text-a-muted">No saved addresses.</p> : (
-            <ul className="space-y-3 text-sm">{addresses.map((a, i) => <li key={i}><b>{a.fullName}</b> · {a.phone}<br />{a.line1}{a.line2 ? `, ${a.line2}` : ""}, {a.city}, {a.state} {a.postalCode}</li>)}</ul>
+            <ul className="space-y-3 text-sm">{addresses.map((a, i) => <li key={i}><b>{a.fullName}</b> · {a.phone}<br />{addressLines(a).join(", ")}</li>)}</ul>
           )}
         </Card>
       </div>

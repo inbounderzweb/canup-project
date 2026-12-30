@@ -1,13 +1,16 @@
 // Single source for storefront navigation, contact and store details (header, footer, home).
 
-export const SITE_ASSETS = "/canup/site";
-export const WHATSAPP_URL = "https://wa.me/919019951335";
-import { formatMoney } from "@/lib/currency";
+const link = (v: string | undefined) => (v && /^https:\/\//i.test(v.trim()) ? v.trim() : null);
+const digits = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "").replace(/\D/g, "");
 
-/** Advertised free-delivery threshold, in cents. The amount checkout actually applies is set per delivery method in
- * admin (Delivery); keep the two equal. */
-export const FREE_DELIVERY_ABOVE_CENTS = 109_900;
-export const FREE_DELIVERY_ABOVE = formatMoney(FREE_DELIVERY_ABOVE_CENTS);
+/** Canup's own contact details, from .env. Anything left empty is simply not shown. */
+export const WHATSAPP_URL = digits.length >= 8 ? `https://wa.me/${digits}` : null;
+export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || null;
+export const SOCIAL = [
+  { label: "Instagram", href: link(process.env.NEXT_PUBLIC_INSTAGRAM_URL), icon: "instagram" },
+  { label: "Facebook", href: link(process.env.NEXT_PUBLIC_FACEBOOK_URL), icon: "facebook" },
+  { label: "WhatsApp", href: WHATSAPP_URL, icon: "whatsapp" },
+].filter((s) => s.href) as { label: string; href: string; icon: "instagram" | "facebook" | "whatsapp" }[];
 
 /** Consumables dropdown. The slugs are categories created by scripts/canup/seed-nav-categories.ts. */
 export const CONSUMABLE_LINKS = [
@@ -27,20 +30,5 @@ export const NAV = [
   // the footer. To bring them back, add { label: "About us", href: "/about" } and { label: "Contact", href: "/contact" }.
 ] as const;
 
-export const SOCIAL = [
-  { label: "Instagram", href: "https://www.instagram.com/ikonix_perfumer/?hl=en", icon: "instagram" },
-  { label: "Facebook", href: "https://www.facebook.com/p/Ikonix-Perfumer-100091090007818/", icon: "facebook" },
-  { label: "WhatsApp", href: WHATSAPP_URL, icon: "whatsapp" },
-] as const;
-
-export const STORES = [
-  { name: "Kammanahalli", q: "IKONIX PERFUMER-Kammanahalli, MARIYAPPA CIRCLE, CMR Main Rd, HRBR Layout 3rd Block, HRBR Layout, Kalyan Nagar, Bengaluru, Karnataka 560043" },
-  { name: "Electronic City", q: "circle, opposite to Max, neeladri Nagar, electronic city, Karuna Nagar, Electronic City Phase I, Doddathoguru, Bengaluru, Karnataka 560100" },
-  { name: "Indiranagar", q: "198, Manjunatha Complex, Chinmaya Mission Hospital Rd, Indira Nagar II Stage, Hoysala Nagar, Indiranagar, Bengaluru, Karnataka 560038" },
-  { name: "Commercial Street", q: "74, Kamaraj Rd, Tasker Town, Sampangi Rama Nagar, Bengaluru, Karnataka 560042" },
-] as const;
-export const mapUrl = (q: string) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}`;
-
-const CATEGORY_LABELS: Record<string, string> = { mens: "Men’s", men: "Men’s", womens: "Women’s", women: "Women’s", unisex: "Unisex" };
-/** Display name for a category ("mens" → "Men’s"); falls back to capitalising the stored name. */
-export const categoryLabel = (name: string) => CATEGORY_LABELS[name.toLowerCase().replace(/[^a-z]/g, "")] ?? name.charAt(0).toUpperCase() + name.slice(1);
+/** Display name for a category: the stored name with a capital first letter. */
+export const categoryLabel = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);

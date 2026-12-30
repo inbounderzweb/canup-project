@@ -20,7 +20,7 @@ type CartCtx = {
 };
 
 const Ctx = createContext<CartCtx | null>(null);
-const KEY = "ikx_cart_v1";
+const KEY = "canup_cart_v1";
 
 const parse = (raw: string | null): Line[] => {
   try {
@@ -31,15 +31,15 @@ const parse = (raw: string | null): Line[] => {
   }
 };
 
-// localStorage as an external store: other tabs ("storage") and this tab ("ikx-cart") notify subscribers.
+// localStorage as an external store: other tabs ("storage") and this tab ("canup-cart") notify subscribers.
 let memory = "[]"; // fallback when storage is unavailable (private mode, blocked site data)
 const rawCart = () => { try { return localStorage.getItem(KEY) ?? "[]"; } catch { return memory; } };
 const read = () => parse(rawCart());
 const subscribe = (cb: () => void) => {
   const onStorage = (e: StorageEvent) => e.key === KEY && cb();
   window.addEventListener("storage", onStorage);
-  window.addEventListener("ikx-cart", cb);
-  return () => { window.removeEventListener("storage", onStorage); window.removeEventListener("ikx-cart", cb); };
+  window.addEventListener("canup-cart", cb);
+  return () => { window.removeEventListener("storage", onStorage); window.removeEventListener("canup-cart", cb); };
 };
 
 export function CartProvider({ children }: { children: ReactNode }) {
@@ -52,7 +52,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const json = JSON.stringify(next);
     memory = json;
     try { localStorage.setItem(KEY, json); } catch { /* storage unavailable: cart stays in memory */ }
-    window.dispatchEvent(new Event("ikx-cart"));
+    window.dispatchEvent(new Event("canup-cart"));
   }, []);
 
   const notify = useCallback((text: string, tone: Toast["tone"] = "ok") => {

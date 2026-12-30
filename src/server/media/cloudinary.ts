@@ -67,7 +67,7 @@ export function toMediaDTO(m: Record<string, unknown>): MediaDTO {
  * Stores a validated image in Cloudinary and the media library. Identical content (SHA-256) is stored once:
  * a re-upload returns the existing asset instead of burning storage.
  */
-export async function storeImage(img: ValidatedImage, opts: { folder: MediaFolder; filename: string; uploadedById: string | null; legacySource?: string; alt?: string }) {
+export async function storeImage(img: ValidatedImage, opts: { folder: MediaFolder; filename: string; uploadedById: string | null; alt?: string }) {
   await db();
   const existing = (await MediaAsset.findOne({ sha256: img.sha256 }).lean()) as Record<string, unknown> | null;
   if (existing) return { asset: toMediaDTO(existing), duplicate: true };
@@ -83,7 +83,7 @@ export async function storeImage(img: ValidatedImage, opts: { folder: MediaFolde
   try {
     const doc = await MediaAsset.create({
       publicId: res.public_id, url: res.secure_url, format: res.format, width: res.width, height: res.height, bytes: res.bytes,
-      sha256: img.sha256, folder: opts.folder, filename: opts.filename.slice(0, 200), alt: opts.alt, uploadedById: opts.uploadedById, legacySource: opts.legacySource,
+      sha256: img.sha256, folder: opts.folder, filename: opts.filename.slice(0, 200), alt: opts.alt, uploadedById: opts.uploadedById,
     });
     return { asset: toMediaDTO(doc.toObject() as unknown as Record<string, unknown>), duplicate: false };
   } catch (e) {

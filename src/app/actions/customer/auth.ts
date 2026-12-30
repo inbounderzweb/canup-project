@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { safeNext } from "@/lib/phone";
+import { safeNext } from "@/lib/safe-next";
 import { emailError, passwordError } from "@/lib/validate";
 import { clientMeta } from "@/server/auth/request";
 import { changePassword, registerWithEmail, userForPassword } from "@/server/auth/identity";

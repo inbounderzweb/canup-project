@@ -1,5 +1,5 @@
 // Variant-level Buy X Get Y: pure, dependency-free calculation shared by the server pricing engine, the admin preview and the tests.
-// Money is integer paise. `total` is the quantity the customer put in the cart; free units are carved out of it:
+// Money is integer cents. `total` is the quantity the customer put in the cart; free units are carved out of it:
 //   cycles = floor(total / (X + Y)),  free = cycles * Y,  paid = total - free.
 // `pricingBasis` is an explicit, admin-chosen rule for the price of the PAID units while the offer is earning free units:
 //   SELLING (default) = the current selling price;  MRP = the original/list price.

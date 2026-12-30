@@ -50,7 +50,7 @@ export async function requestBulkQuote(raw: unknown): Promise<QuoteResult> {
 
   try {
     const { ip } = await clientMeta();
-    if (!(await rateLimit(`quote:${ip}`, 5, 3600))) return { ok: false, error: "You've sent several requests already. Please try again later or reach us on WhatsApp." };
+    if (!(await rateLimit(`quote:${ip}`, 5, 3600))) return { ok: false, error: "You've sent several requests already. Please try again later." };
   } catch (e) {
     console.error("quote rate limit", e instanceof Error ? e.message : e);
     return { ok: false, error: "Something went wrong. Please try again." };
@@ -71,6 +71,6 @@ export async function requestBulkQuote(raw: unknown): Promise<QuoteResult> {
     return { ok: true };
   } catch (e) {
     console.error("enquiry save", e instanceof Error ? e.message : e);
-    return { ok: false, error: "We couldn't send your enquiry right now. Please try WhatsApp." };
+    return { ok: false, error: "We couldn't send your enquiry right now. Please try again in a few minutes." };
   }
 }

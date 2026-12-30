@@ -69,7 +69,7 @@ export function BulkOrder({ products }: { products: Option[] }) {
   const productName = products.find((p) => p.id === product)?.name;
   // WhatsApp message carries only the order details, never the contact details typed into the form.
   const waText = ["Hello Canup, I have an enquiry.", `Type of enquiry: ${ENQUIRY_TYPE_LABEL[type]}`, productName && `Product: ${productName}`, qty && `Quantity: ${qty}`].filter(Boolean).join("\n");
-  const waHref = `${WHATSAPP_URL}?text=${encodeURIComponent(waText)}`;
+  const waHref = WHATSAPP_URL && `${WHATSAPP_URL}?text=${encodeURIComponent(waText)}`;
 
   /** The message for one of the checked fields, or null when its value is fine. */
   const check = (name: string, value: string, c: CountryCode = country) => {
@@ -185,7 +185,7 @@ export function BulkOrder({ products }: { products: Option[] }) {
 
           <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-4">
             <button type="submit" disabled={pending} className="cine-btn cine-btn-gold disabled:opacity-60">{pending ? <Busy>Sending…</Busy> : "Send enquiry"}</button>
-            <a href={waHref} target="_blank" rel="noopener noreferrer" className="cine-btn cine-btn-ghost"><WhatsAppIcon className="h-4 w-4" />WhatsApp us</a>
+            {waHref && <a href={waHref} target="_blank" rel="noopener noreferrer" className="cine-btn cine-btn-ghost"><WhatsAppIcon className="h-4 w-4" />WhatsApp us</a>}
           </div>
           <p role="status" aria-live="polite" className={`mt-5 text-center text-[14px] ${status?.ok ? "text-emerald-300 light:text-emerald-700" : "text-red-300 light:text-red-700"}`}>
             {status && (status.ok || !status.field) ? status.message : ""}

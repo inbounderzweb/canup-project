@@ -35,4 +35,4 @@ export function parseUtm(sp: URLSearchParams): Utm | null {
 
 /** A campaign visit counts toward an order placed within this window (last campaign click wins). */
 export const ATTRIBUTION_DAYS = 30;
-export const VISITOR_COOKIE = "ikx_vid";
+export const VISITOR_COOKIE = "canup_vid";

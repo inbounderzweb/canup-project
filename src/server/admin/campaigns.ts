@@ -4,20 +4,22 @@ import { db } from "@/server/db";
 import { CampaignVisit, Order } from "@/server/models";
 import { escapeRe } from "@/server/admin/products";
 import { dateRange, one } from "@/server/admin/util";
+import { addDays, storeDay } from "@/lib/time";
 
 const PAID = ["CAPTURED", "PARTIALLY_REFUNDED"];
+/** Paid, or a confirmed cash on delivery order still to be collected. */
+const isSale = (v: string) => ({ $or: [{ $in: [`${v}.paymentStatus`, PAID] }, { $and: [{ $eq: [`${v}.paymentMethod`, "COD"] }, { $eq: [`${v}.paymentStatus`, "PENDING"] }, { $ne: [`${v}.status`, "PENDING"] }] }] });
 type SP = Record<string, string | string[] | undefined>;
 
 export type CampaignFilters = { from: string; to: string; source: string; medium: string; campaign: string; q: string; view: "leads" | "all" };
 
-const istDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(d);
-/** Defaults to the last 30 days (India time). Values are only ever used as exact matches, never as operators. */
+/** Defaults to the last 30 days (store time). Values are only ever used as exact matches, never as operators. */
 export function parseCampaignFilters(sp: SP): CampaignFilters {
   const has = (k: string) => Object.hasOwn(sp, k);
   const str = (k: string, max = 120) => one(sp[k]).trim().slice(0, max);
   return {
-    from: has("from") ? str("from", 10) : istDay(new Date(Date.now() - 29 * 86_400_000)),
-    to: has("to") ? str("to", 10) : istDay(new Date()),
+    from: has("from") ? str("from", 10) : addDays(storeDay(), -29),
+    to: has("to") ? str("to", 10) : storeDay(),
     source: str("source"), medium: str("medium"), campaign: str("campaign"), q: str("q", 60),
     view: one(sp.view) === "all" ? "all" : "leads",
   };
@@ -33,7 +35,7 @@ function visitMatch(f: CampaignFilters): Record<string, unknown> {
   return m;
 }
 function orderMatch(f: CampaignFilters): Record<string, unknown> {
-  const m: Record<string, unknown> = { "attribution.source": { $type: "string" }, paymentStatus: { $in: PAID } };
+  const m: Record<string, unknown> = { "attribution.source": { $type: "string" }, $expr: isSale("$$ROOT") };
   const r = dateRange(f.from, f.to);
   if (r) m.placedAt = r;
   if (f.source) m["attribution.source"] = f.source;
@@ -108,10 +110,10 @@ export async function campaignLeads(f: CampaignFilters, page: number, size: numb
     } },
     { $lookup: { from: "orders", localField: "_id", foreignField: "attribution.visitorId", pipeline: [
       { $sort: { placedAt: -1 } },
-      { $project: { orderNumber: 1, paymentStatus: 1, grandTotal: 1, contact: 1, placedAt: 1 } },
+      { $project: { orderNumber: 1, status: 1, paymentStatus: 1, paymentMethod: 1, grandTotal: 1, contact: 1, placedAt: 1 } },
     ], as: "orders" } },
     { $lookup: { from: "users", localField: "userId", foreignField: "_id", pipeline: [{ $project: { name: 1, mobile: 1, email: 1, createdAt: 1 } }], as: "user" } },
-    { $set: { user: { $first: "$user" }, lastContact: { $first: "$orders.contact" }, paid: { $filter: { input: "$orders", cond: { $in: ["$$this.paymentStatus", PAID] } } } } },
+    { $set: { user: { $first: "$user" }, lastContact: { $first: "$orders.contact" }, paid: { $filter: { input: "$orders", cond: isSale("$$this") } } } },
     { $set: {
       name: { $ifNull: ["$user.name", { $ifNull: ["$lastContact.name", ""] }] },
       mobile: { $ifNull: ["$user.mobile", { $ifNull: ["$lastContact.phone", ""] }] },

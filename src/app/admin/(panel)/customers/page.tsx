@@ -18,11 +18,10 @@ export default async function CustomersPage({ searchParams }: PageProps<"/admin/
   const page = pageParam(sp.page);
   const size = sizeParam(sp.size);
   const sort = sortParam(sp, SORTS, "joined");
-  const status = one(sp.status); const source = one(sp.source); const from = one(sp.from); const to = one(sp.to);
+  const status = one(sp.status); const from = one(sp.from); const to = one(sp.to);
   await db();
   const filter: Record<string, unknown> = { "roleKeys.0": { $exists: false }, status: { $ne: "DELETED" } };
   if (status === "ACTIVE" || status === "SUSPENDED") filter.status = status;
-  if (source === "legacy") filter["legacy.source"] = { $exists: true }; else if (source === "new") filter["legacy.source"] = { $exists: false };
   const joinedRange = dateRange(from, to); if (joinedRange) filter.createdAt = joinedRange;
   if (q) { const re = new RegExp(escapeRe(q), "i"); filter.$or = [{ name: re }, { email: re }, { mobile: re }]; }
   type U = { _id: unknown; name?: string; email?: string; mobile?: string; status: string; createdAt: Date; lastLoginAt?: Date };
@@ -30,16 +29,15 @@ export default async function CustomersPage({ searchParams }: PageProps<"/admin/
   const counts = await Order.aggregate([{ $match: { userId: { $in: rows.map((r) => r._id) } } }, { $group: { _id: "$userId", n: { $sum: 1 } } }]);
   const orders = new Map(counts.map((c) => [String(c._id), c.n as number]));
   const isDefaultSort = sort.key === "joined" && sort.dir === "desc";
-  const base = { q, status, source, from, to, sort: isDefaultSort ? "" : sort.key, dir: isDefaultSort ? "" : sort.dir, size: size === DEFAULT_PAGE_SIZE ? "" : size };
+  const base = { q, status, from, to, sort: isDefaultSort ? "" : sort.key, dir: isDefaultSort ? "" : sort.dir, size: size === DEFAULT_PAGE_SIZE ? "" : size };
   const url = (o: Record<string, string | number | undefined>) => `/admin/customers?${qs({ ...base, ...o })}`;
-  const filtered = !!(q || status || source || from || to);
+  const filtered = !!(q || status || from || to);
   return (
     <>
       <PageHeader title="Customers" subtitle={`${total.toLocaleString("en-US")} ${filtered ? "matching " : ""}customers`} />
       <form className="mb-4 flex flex-wrap items-end gap-2" role="search">
         <input name="q" defaultValue={q} placeholder="Search name, email or mobile" aria-label="Search customers" className={`${inputCls} max-w-xs`} />
         <select name="status" defaultValue={status} aria-label="Status" className={`${inputCls} !w-auto`}><option value="">Any status</option><option value="ACTIVE">Active</option><option value="SUSPENDED">Suspended</option></select>
-        <select name="source" defaultValue={source} aria-label="Source" className={`${inputCls} !w-auto`}><option value="">All sources</option><option value="new">New site</option><option value="legacy">Imported (old site)</option></select>
         <label className="flex items-center gap-1 text-xs text-a-muted">Joined from<input type="date" name="from" defaultValue={from} className={`${inputCls} !w-auto`} /></label>
         <label className="flex items-center gap-1 text-xs text-a-muted">to<input type="date" name="to" defaultValue={to} className={`${inputCls} !w-auto`} /></label>
         {base.sort && <><input type="hidden" name="sort" value={base.sort} /><input type="hidden" name="dir" value={base.dir} /></>}

@@ -10,7 +10,7 @@ import { google } from "googleapis";
  */
 export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.send";
 export const CALLBACK_PATH = "/api/email/oauth/callback";
-export const STATE_COOKIE = process.env.NODE_ENV === "production" ? "__Host-ikx_email_oauth" : "ikx_email_oauth"; // __Host- needs HTTPS
+export const STATE_COOKIE = process.env.NODE_ENV === "production" ? "__Host-canup_email_oauth" : "canup_email_oauth"; // __Host- needs HTTPS
 export const SECURE_COOKIE = process.env.NODE_ENV === "production";
 const TOKEN_FILE = path.join(process.cwd(), ".secrets", "gmail-refresh-token.json");
 

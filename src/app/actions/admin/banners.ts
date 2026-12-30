@@ -6,6 +6,7 @@ import { db } from "@/server/db";
 import { Banner } from "@/server/models";
 import { ForbiddenError, requireAdmin } from "@/server/auth/guard";
 import { audit } from "@/server/admin/audit";
+import { fromStoreTime } from "@/lib/time";
 
 export type BannerResult = { ok: true; id?: string } | { ok: false; error: string; fields?: Record<string, string> };
 
@@ -25,7 +26,7 @@ const input = z.object({
   enabled: z.boolean(),
 }).refine((v) => !v.startsAt || !v.endsAt || v.startsAt < v.endsAt, { message: "End must be after start", path: ["endsAt"] });
 
-const ist = (s: string) => (s ? new Date(`${s}:00+05:30`) : undefined); // admin enters India time
+const local = (s: string) => (s ? fromStoreTime(s) : undefined); // staff enter the store's own time
 
 function fail(e: unknown): BannerResult {
   if (e instanceof ForbiddenError || e instanceof Response) return { ok: false, error: "You do not have permission to do that." };
@@ -40,7 +41,7 @@ export async function savePopup(raw: unknown): Promise<BannerResult> {
     if (!p.success) { const fields: Record<string, string> = {}; for (const i of p.error.issues) fields[i.path.join(".")] ??= i.message; return { ok: false, error: "Please fix the highlighted fields.", fields }; }
     const v = p.data;
     await db();
-    const data = { placement: "POPUP", title: v.title, alt: v.alt, desktopImageUrl: v.desktopImageUrl, mobileImageUrl: v.mobileImageUrl, linkUrl: v.linkUrl || undefined, popupDelaySeconds: v.delaySeconds, popupFrequency: v.frequency, status: v.enabled ? "ACTIVE" : "INACTIVE", startsAt: ist(v.startsAt) ?? null, endsAt: ist(v.endsAt) ?? null };
+    const data = { placement: "POPUP", title: v.title, alt: v.alt, desktopImageUrl: v.desktopImageUrl, mobileImageUrl: v.mobileImageUrl, linkUrl: v.linkUrl || undefined, popupDelaySeconds: v.delaySeconds, popupFrequency: v.frequency, status: v.enabled ? "ACTIVE" : "INACTIVE", startsAt: local(v.startsAt) ?? null, endsAt: local(v.endsAt) ?? null };
     let id = v.id;
     if (id) { if (!(await Banner.findOneAndUpdate({ _id: id, placement: "POPUP", deletedAt: null } as never, data as never))) return { ok: false, error: "Banner not found." }; }
     else id = String((await Banner.create(data as never))._id);

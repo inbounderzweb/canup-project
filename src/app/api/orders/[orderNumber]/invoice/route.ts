@@ -3,7 +3,7 @@ import { clientMeta } from "@/server/auth/request";
 import { rateLimit } from "@/server/auth/rate-limit";
 import { buildGuestInvoice } from "@/server/customer/invoice";
 
-/** Guest invoice download, authorised by the order's private token (?t=). Paid orders only. */
+/** Guest invoice download, authorised by the order's private token (?t=). Paid and cash on delivery orders only. */
 export async function GET(req: Request, ctx: RouteContext<"/api/orders/[orderNumber]/invoice">) {
   return handle(async () => {
     const { ip } = await clientMeta();

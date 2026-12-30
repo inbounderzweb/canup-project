@@ -55,16 +55,16 @@ async function main() {
     createCollection(): Promise<unknown>;
     syncIndexes(): Promise<string[]>;
   };
-  const ikxModels = (Object.values(models) as unknown[]).filter(
+  const canupModels = (Object.values(models) as unknown[]).filter(
     (m) => typeof m === "function" && "modelName" in m && "syncIndexes" in m,
   ) as unknown as SyncableModel[];
-  for (const model of ikxModels) {
+  for (const model of canupModels) {
     await model.createCollection().catch((e: { codeName?: string }) => { if (e.codeName !== "NamespaceExists") throw e; });
     const dropped = await model.syncIndexes();
     const idx = await model.collection.indexes();
     console.log(`indexes: ${model.collection.collectionName.padEnd(22)} ${idx.length}${dropped.length ? `  (dropped stale: ${dropped.join(", ")})` : ""}`);
   }
-  console.log(`done: ${ikxModels.length} models`);
+  console.log(`done: ${canupModels.length} models`);
 }
 
 main().then(disconnect, async (e) => { console.error(e); await disconnect(); process.exit(1); });

@@ -11,7 +11,7 @@ Good: business logic lives in `src/server`, not in components; storefront, accou
 Findings:
 | ID | Sev | Finding |
 |---|---|---|
-| A-01 | Low | `inr`/`rupees` money formatters exist in 3 places (`lib/format.ts`, `lib/catalogue-types.ts`, `checkout-client.tsx`) with different semantics (paise to string vs paise to rupees number). Consolidate. |
+| A-01 | Low | Money formatters exist in 3 places (`lib/format.ts`, `lib/catalogue-types.ts`, `checkout-client.tsx`) with different semantics (paise to string vs paise to rupees number). Consolidate. |
 | A-02 | Low | Actions files are mixed: `"use server"` files may only export async functions (already bitten once; constants now in `server/commerce/order-flow.ts`). Add a lint rule or convention note. |
 | A-03 | Low | `tsconfig.tsbuildinfo` and `next-env.d.ts` are tracked in git; should be ignored. |
 | A-04 | Info | `scripts/canup-extract` (legacy scraper) needs a bearer token and cookie in `.env`; keep out of the app environment (see S-01). |

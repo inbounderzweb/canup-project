@@ -1,8 +1,7 @@
 // Shared building blocks for Canup Mongoose models.
 //
-// Conventions (see docs/rebuild/02-architecture.md §4):
+// Conventions (see docs/architecture.md §4):
 // - Money is an integer in the store currency's minor unit (cents; src/lib/currency.ts), matching the gateway. Never floats.
-// - Legacy ikonixperfumer.com ids are kept in `legacyId`.
 // - Soft delete = `deletedAt`. Orders snapshot everything they price; they never read live prices.
 // - Models must not import `server-only`: CLI scripts (import, setup) load them outside Next.js.
 import mongoose, { Schema, type InferSchemaType } from "mongoose";
@@ -37,9 +36,9 @@ export const seoSchema = new Schema(
  * (e.g. a leftover Canup model), instead of silently returning the wrong one.
  */
 declare global {
-  var __ikxModelNames: Set<string> | undefined;
+  var __canupModelNames: Set<string> | undefined;
 }
-const owned = (globalThis.__ikxModelNames ??= new Set<string>());
+const owned = (globalThis.__canupModelNames ??= new Set<string>());
 
 // Typed by the schema (Mongoose infers the document type). Do NOT pass an explicit document type:
 // forcing `mongoose.model<T>` against a generic `Schema` makes tsc exhaust its heap.

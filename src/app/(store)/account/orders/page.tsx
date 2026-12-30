@@ -18,7 +18,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/account/o
     <div className="space-y-5">
       <h1 className="font-heading text-[28px] text-heading">My orders</h1>
       <form className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_auto]" role="search">
-        <input name="q" defaultValue={f.q} placeholder="Search order ID (IKX-…)" aria-label="Order ID" maxLength={20} className={field} />
+        <input name="q" defaultValue={f.q} placeholder="Search order ID (CANUP-…)" aria-label="Order ID" maxLength={20} className={field} />
         <select name="status" defaultValue={f.status ?? ""} aria-label="Status" className={field}>
           <option value="">All statuses</option><option value="active">In progress</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled / refunded</option><option value="returned">Returns</option>
         </select>

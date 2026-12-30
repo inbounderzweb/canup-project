@@ -13,7 +13,7 @@ const srcset = (url: string, widths: number[]) => (isCloudinary(url) ? widths.ma
 const safe = (fn: () => void) => { try { fn(); } catch { /* storage blocked: just show it */ } };
 
 function alreadySeen(p: PopupDTO): boolean {
-  const key = `ikx_popup:${p.id}:${p.version}`;
+  const key = `canup_popup:${p.id}:${p.version}`;
   try {
     if (p.frequency === "ALWAYS") return false;
     if (p.frequency === "SESSION") return !!sessionStorage.getItem(key);
@@ -22,7 +22,7 @@ function alreadySeen(p: PopupDTO): boolean {
   } catch { return false; }
 }
 function markSeen(p: PopupDTO) {
-  const key = `ikx_popup:${p.id}:${p.version}`;
+  const key = `canup_popup:${p.id}:${p.version}`;
   safe(() => { if (p.frequency === "SESSION") sessionStorage.setItem(key, "1"); else if (p.frequency !== "ALWAYS") localStorage.setItem(key, String(Date.now())); });
 }
 

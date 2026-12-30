@@ -2,12 +2,10 @@
 // Run: NODE_OPTIONS=--conditions=react-server npx tsx scripts/canup/test-payments.ts
 // (the react-server condition makes the `server-only` guard a no-op outside Next.js)
 import assert from "node:assert/strict";
-import { createHmac } from "node:crypto";
 import { Types } from "mongoose";
 import { connect, disconnect } from "./_env";
 import { Inventory, InventoryMovement, Order, Payment, Product } from "../../src/server/models";
 import { cancelOrder, expirePendingOrders, markOrderPaid, reserveStock } from "../../src/server/commerce/orders";
-import { verifyPaymentSignature, verifyWebhookSignature } from "../../src/server/commerce/razorpay";
 import type { PricedItem } from "../../src/server/commerce/pricing";
 
 const TAG = "ZZTEST-PAY";
@@ -17,10 +15,10 @@ const ok = (m: string) => { results.push(m); console.log("  ✓", m); };
 
 async function main() {
   await connect();
-  const prod = (await Product.findOne({ slug: "zz-test-perfume" }).lean()) as unknown as { _id: Types.ObjectId; variants: { _id: Types.ObjectId; sku: string }[] } | null;
-  assert(prod, "create the ZZ Test Perfume product first");
+  const prod = (await Product.findOne({ slug: "zz-test-can" }).lean()) as unknown as { _id: Types.ObjectId; variants: { _id: Types.ObjectId; sku: string }[] } | null;
+  assert(prod, "create the ZZ Test Can product first");
   const v = prod.variants[0];
-  const item = (qty: number): PricedItem => ({ productId: prod._id, variantId: v._id, sku: v.sku, productName: "ZZ Test", variantLabel: "30 ml", unitRegularPrice: 100000, unitSalePrice: 80000, quantity: qty, freeQuantity: 0, lineDiscount: 0, lineTotal: 80000 * qty, taxAmount: 0, tracked: true });
+  const item = (qty: number): PricedItem => ({ productId: prod._id, variantId: v._id, sku: v.sku, productName: "ZZ Test", variantLabel: "330 ml", unitRegularPrice: 100000, unitSalePrice: 80000, quantity: qty, freeQuantity: 0, lineDiscount: 0, lineTotal: 80000 * qty, taxAmount: 0, tracked: true });
   const inv = async () => (await Inventory.findOne({ variantId: v._id }).lean()) as unknown as { onHand: number; reserved: number };
   const sold = async () => ((await Product.findById(prod._id, "soldCount").lean()) as unknown as { soldCount: number }).soldCount;
   await Inventory.updateOne({ variantId: v._id }, { tracked: true, onHand: 5, reserved: 0 });
@@ -28,11 +26,11 @@ async function main() {
   async function makeOrder(qty: number, opts: { hold?: boolean; status?: string; expired?: boolean } = {}) {
     const stock = opts.hold === false ? { ok: true as const, reserved: [] } : await reserveStock([item(qty)]);
     assert(stock.ok);
-    const num = `IKX-991231-${String(90000 + ++n)}`;
+    const num = `CANUP-991231-${String(90000 + ++n)}`;
     const o = await Order.create({
       orderNumber: num, status: opts.status ?? "PENDING", paymentStatus: "CREATED", items: [{ ...item(qty) }], subtotal: 80000 * qty, grandTotal: 80000 * qty,
       pricingSnapshot: { stockState: stock.reserved.length ? "RESERVED" : "NONE", reserved: stock.reserved },
-      contact: { name: TAG, phone: "+919999999999" }, shippingAddress: { fullName: TAG }, billingAddress: { fullName: TAG }, shippingMethodName: "test", idempotencyKey: `${TAG}-${Date.now()}-${n}`,
+      contact: { name: TAG, phone: "+61412000099" }, shippingAddress: { fullName: TAG }, billingAddress: { fullName: TAG }, shippingMethodName: "test", idempotencyKey: `${TAG}-${Date.now()}-${n}`,
       reservationExpiresAt: new Date(Date.now() + (opts.expired ? -60_000 : 600_000)),
     } as never);
     await Payment.create({ orderId: o._id, providerOrderId: `order_${TAG.replace(/\W/g, "")}${n}`, amount: 80000 * qty });
@@ -69,14 +67,6 @@ async function main() {
   const id2 = await makeOrder(1, { hold: false, status: "CANCELLED" });
   await Order.updateOne({ _id: id2 }, { "pricingSnapshot.reserved": [{ variantId: String(v._id), productId: String(prod._id), qty: 4 }], "pricingSnapshot.stockState": "NONE" });
   assert.equal(await markOrderPaid(id2, { providerPaymentId: "pay_late2" }), "needs_refund"); assert.equal((await inv()).onHand, 2); ok("late payment with no stock left → flagged needs_refund, stock untouched");
-
-  console.log("Signatures");
-  const secret = process.env.RAZORPAY_KEY_SECRET!;
-  const good = createHmac("sha256", secret).update("order_X|pay_Y").digest("hex");
-  assert(verifyPaymentSignature("order_X", "pay_Y", good)); assert(!verifyPaymentSignature("order_X", "pay_Z", good)); assert(!verifyPaymentSignature("order_X", "pay_Y", good.slice(0, 63) + (good.endsWith("0") ? "1" : "0"))); assert(!verifyPaymentSignature("order_X", "pay_Y", "short")); ok("checkout signature: valid accepted; tampered id/signature and malformed rejected");
-  process.env.RAZORPAY_WEBHOOK_SECRET = "whsec_test"; const body = '{"event":"payment.captured"}';
-  const sig = createHmac("sha256", "whsec_test").update(body).digest("hex");
-  assert(verifyWebhookSignature(body, sig)); assert(!verifyWebhookSignature(body + " ", sig)); assert(!verifyWebhookSignature(body, null)); ok("webhook signature: valid accepted; altered body / missing header rejected");
 }
 
 async function cleanup() {
@@ -84,9 +74,9 @@ async function cleanup() {
   await Payment.deleteMany({ orderId: { $in: ids } });
   await InventoryMovement.deleteMany({ orderId: { $in: ids } });
   await Order.deleteMany({ _id: { $in: ids } });
-  const prod = (await Product.findOne({ slug: "zz-test-perfume" }, "variants").lean()) as unknown as { variants: { _id: Types.ObjectId }[] } | null;
+  const prod = (await Product.findOne({ slug: "zz-test-can" }, "variants").lean()) as unknown as { variants: { _id: Types.ObjectId }[] } | null;
   if (prod) await Inventory.updateOne({ variantId: prod.variants[0]._id }, { tracked: false, onHand: 0, reserved: 0 });
-  await Product.updateOne({ slug: "zz-test-perfume" }, { soldCount: 0 });
+  await Product.updateOne({ slug: "zz-test-can" }, { soldCount: 0 });
 }
 main()
   .then(() => console.log(`\nALL ${results.length} CHECKS PASSED`))

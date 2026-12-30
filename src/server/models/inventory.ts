@@ -13,9 +13,9 @@ const inventorySchema = new Schema(
     onHand: { ...int(0), default: 0 },
     reserved: { ...int(0), default: 0 },
     lowStockThreshold: { ...int(0), default: 5 },
-    // The legacy site never tracked quantities, only an in/out-of-stock flag. Until real counts are
+    // A size can be sold without counting stock, using only an in/out-of-stock flag. Until real counts are
     // entered and `tracked` is switched on, availability comes from `manualAvailability`
-    // (seeded from the legacy flag). When tracked, available = onHand - reserved and checkout reserves stock.
+    // (set by staff). When tracked, available = onHand - reserved and checkout reserves stock.
     tracked: { type: Boolean, default: false },
     // B2B: orders may exceed available stock when true.
     allowBackorder: { type: Boolean, default: false },

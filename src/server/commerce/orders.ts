@@ -5,17 +5,17 @@ import { db } from "@/server/db";
 import { Counter, Inventory, InventoryMovement, Order, Payment, Product } from "@/server/models";
 import type { PricedItem } from "./pricing";
 import { releaseRedemptions } from "./offers";
+import { storeDay } from "@/lib/time";
 
 export const RESERVATION_MS = 30 * 60 * 1000;
 type Reserved = { variantId: string; productId: string; qty: number };
-type OrderLean = { _id: Types.ObjectId; status: string; paymentStatus: string; items: { productId: Types.ObjectId; variantId: Types.ObjectId; quantity: number; freeQuantity: number }[]; pricingSnapshot?: { stockState?: StockState; reserved?: Reserved[] } };
+type OrderLean = { _id: Types.ObjectId; status: string; paymentStatus: string; paymentMethod?: string; items: { productId: Types.ObjectId; variantId: Types.ObjectId; quantity: number; freeQuantity: number }[]; pricingSnapshot?: { stockState?: StockState; reserved?: Reserved[] } };
 type StockState = "RESERVED" | "CONSUMED" | "NONE";
 
 export async function nextOrderNumber(): Promise<string> {
-  const d = new Date();
-  const ymd = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+  const ymd = storeDay().slice(2).replace(/-/g, "");
   const c = (await Counter.findOneAndUpdate({ _id: `order:${ymd}` }, { $inc: { seq: 1 } }, { upsert: true, returnDocument: "after" }).lean()) as unknown as { seq: number };
-  return `IKX-${ymd}-${String(c.seq).padStart(5, "0")}`;
+  return `CANUP-${ymd}-${String(c.seq).padStart(5, "0")}`;
 }
 
 // ── Stock ──────────────────────────────────────────────────────────────────
@@ -61,7 +61,7 @@ async function movement(r: Reserved, type: "SALE" | "RETURN" | "RELEASE", orderI
 }
 
 /** Payment confirmed: turn held stock into a sale. Returns false if stock could not be secured (order stays cancelled). */
-async function consumeStock(o: OrderLean): Promise<boolean> {
+async function consumeStock(o: OrderLean, reason = "Order paid"): Promise<boolean> {
   const list = o.pricingSnapshot?.reserved ?? [];
   const held = o.pricingSnapshot?.stockState === "RESERVED";
   const done: Reserved[] = [];
@@ -75,7 +75,7 @@ async function consumeStock(o: OrderLean): Promise<boolean> {
     }
     done.push(r);
   }
-  for (const r of done) await movement(r, "SALE", o._id, "Order paid");
+  for (const r of done) await movement(r, "SALE", o._id, reason);
   return true;
 }
 
@@ -116,16 +116,70 @@ export async function markOrderPaid(orderId: Types.ObjectId | string, payment: {
   return status === "CONFIRMED" ? "confirmed" : "needs_refund";
 }
 
+// ── Cash on delivery ───────────────────────────────────────────────────────
+/**
+ * Confirms a cash-on-delivery order: held stock becomes a sale and the money stays due (paymentStatus PENDING).
+ * Safe to call again for the same order. Returns false if the order can't be confirmed (it is cancelled then).
+ */
+export async function confirmCodOrder(orderId: Types.ObjectId): Promise<boolean> {
+  await db();
+  const o = (await Order.findOne({ _id: orderId, paymentMethod: "COD" }, "orderNumber grandTotal currency").lean()) as unknown as { orderNumber: string; grandTotal: number; currency: string } | null;
+  if (!o) return false;
+  // One payment row per order: the unique providerOrderId makes a repeated call a no-op.
+  await Payment.updateOne({ providerOrderId: `cod_${o.orderNumber}` }, { $setOnInsert: { orderId, provider: "COD", method: "cod", amount: o.grandTotal, currency: o.currency, status: "PENDING" } }, { upsert: true });
+  const prior = (await Order.findOneAndUpdate(
+    { _id: orderId, status: "PENDING" },
+    { $set: { status: "CONFIRMED", confirmedAt: new Date() }, $unset: { reservationExpiresAt: 1 }, $push: { statusHistory: { from: "PENDING", to: "CONFIRMED", note: "Cash on delivery order placed.", actorType: "SYSTEM" } } },
+    { returnDocument: "before", projection: "status paymentStatus items pricingSnapshot" },
+  ).lean()) as unknown as OrderLean | null;
+  if (!prior) return !!(await Order.exists({ _id: orderId, status: { $nin: ["PENDING", "CANCELLED"] } })); // already confirmed by an earlier attempt
+  const hasStock = (prior.pricingSnapshot?.reserved?.length ?? 0) > 0;
+  const stockOk = hasStock ? await consumeStock(prior, "Cash on delivery order") : true;
+  await Order.updateOne({ _id: orderId }, { $set: { "pricingSnapshot.stockState": hasStock && stockOk ? "CONSUMED" : "NONE" } });
+  for (const it of prior.items) await Product.updateOne({ _id: it.productId }, { $inc: { soldCount: it.quantity + it.freeQuantity } });
+  if (!stockOk) { await cancelOrder(orderId, "Stock was no longer available", { type: "SYSTEM" }); return false; }
+  queueOrderNotification(orderId, "CONFIRMED", "PENDING");
+  return true;
+}
+
+/** Records that the cash for a delivered order was received. Returns false if there is nothing (left) to collect. */
+export async function collectCod(orderNumber: string, adminId: string): Promise<boolean> {
+  await db();
+  const o = await Order.findOneAndUpdate(
+    { orderNumber, paymentMethod: "COD", paymentStatus: "PENDING", status: "DELIVERED" },
+    { $set: { paymentStatus: "CAPTURED" }, $push: { statusHistory: { from: "DELIVERED", to: "DELIVERED", note: "Cash received.", actorType: "ADMIN", actorUserId: adminId } } } as never,
+    { projection: "_id" },
+  ).lean();
+  if (!o) return false;
+  await Payment.updateOne({ orderId: (o as unknown as { _id: Types.ObjectId })._id, provider: "COD" }, { $set: { status: "CAPTURED", capturedAt: new Date() } });
+  return true;
+}
+
+/** Nothing will be collected for this COD order any more (cancelled, or refused and returned). */
+export async function voidCodPayment(orderId: Types.ObjectId | string) {
+  const r = await Order.updateOne({ _id: orderId, paymentMethod: "COD", paymentStatus: "PENDING" }, { $set: { paymentStatus: "CANCELLED" } });
+  if (r.modifiedCount) await Payment.updateOne({ orderId, provider: "COD", status: "PENDING" }, { $set: { status: "CANCELLED" } });
+}
+
+/** Puts the goods of a returned order back on the shelf, once. */
+export async function restockReturned(orderId: Types.ObjectId): Promise<boolean> {
+  const o = (await Order.findOneAndUpdate({ _id: orderId, status: "RETURNED", "pricingSnapshot.stockState": "CONSUMED" }, { $set: { "pricingSnapshot.stockState": "NONE" } }, { returnDocument: "before", projection: "pricingSnapshot" }).lean()) as unknown as OrderLean | null;
+  if (!o) return false;
+  for (const r of o.pricingSnapshot?.reserved ?? []) { await Inventory.updateOne({ variantId: r.variantId }, { $inc: { onHand: r.qty } }); await movement(r, "RETURN", orderId, "Order returned"); }
+  return true;
+}
+
 /** Cancels an order and gives stock back. Safe to call twice. Does NOT refund money (admin uses the refund action). */
 export async function cancelOrder(orderId: Types.ObjectId | string, reason: string, actor: { type: "SYSTEM" | "ADMIN" | "CUSTOMER"; userId?: string }) {
   await db();
-  const o = (await Order.findById(orderId, "status paymentStatus items pricingSnapshot").lean()) as unknown as OrderLean | null;
+  const o = (await Order.findById(orderId, "status paymentStatus paymentMethod items pricingSnapshot").lean()) as unknown as OrderLean | null;
   if (!o || o.status === "CANCELLED") return false;
   const flipped = await Order.findOneAndUpdate(
     { _id: o._id, status: { $ne: "CANCELLED" } },
     { $set: { status: "CANCELLED", cancelledAt: new Date(), cancelReason: reason, "pricingSnapshot.stockState": "NONE" }, $unset: { reservationExpiresAt: 1 }, $push: { statusHistory: { from: o.status, to: "CANCELLED", note: reason, actorType: actor.type, actorUserId: actor.userId ?? null } } },
   ).lean();
   if (!flipped) return false;
+  await voidCodPayment(o._id);
   await releaseRedemptions(o._id); // the order no longer counts against the offer's caps
   const list = o.pricingSnapshot?.reserved ?? [];
   const state = o.pricingSnapshot?.stockState;
@@ -133,7 +187,8 @@ export async function cancelOrder(orderId: Types.ObjectId | string, reason: stri
     if (state === "RESERVED") { await releaseReserved([r]); await movement(r, "RELEASE", o._id, reason); }
     else if (state === "CONSUMED") { await Inventory.updateOne({ variantId: r.variantId }, { $inc: { onHand: r.qty } }); await movement(r, "RETURN", o._id, reason); }
   }
-  if (o.paymentStatus === "CAPTURED") for (const it of o.items) await Product.updateOne({ _id: it.productId, soldCount: { $gte: it.quantity + it.freeQuantity } }, { $inc: { soldCount: -(it.quantity + it.freeQuantity) } });
+  // soldCount was raised when the order was paid, or when a COD order was confirmed.
+  if (o.paymentStatus === "CAPTURED" || (o.paymentMethod === "COD" && o.status !== "PENDING")) for (const it of o.items) await Product.updateOne({ _id: it.productId, soldCount: { $gte: it.quantity + it.freeQuantity } }, { $inc: { soldCount: -(it.quantity + it.freeQuantity) } });
   return true;
 }
 

@@ -25,9 +25,9 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
   const filtered = !!(q || status || categoryId);
   return (
     <>
-      <PageHeader title="Products" subtitle={`${total.toLocaleString("en-US")} ${filtered ? "matching " : ""}products`} actions={admin.permissions.has("products.write") && <><Link href="/admin/products/bulk" className={button("secondary")}>Bulk upload</Link><Link href="/admin/products/new" className={button("primary")}>Add product</Link></>} />
+      <PageHeader title="Products" subtitle={`${total.toLocaleString("en-US")} ${filtered ? "matching " : ""}products`} actions={admin.permissions.has("products.write") && <><Link href="/admin/products/new" className={button("primary")}>Add product</Link></>} />
       <form className="mb-4 flex flex-wrap gap-2" role="search">
-        <input name="q" defaultValue={q} placeholder="Search name, SKU or inspired-by" aria-label="Search products" className={`${inputCls} max-w-sm`} />
+        <input name="q" defaultValue={q} placeholder="Search name or SKU" aria-label="Search products" className={`${inputCls} max-w-sm`} />
         <select name="status" defaultValue={status} aria-label="Status" className={`${inputCls} !w-auto`}>
           <option value="">All statuses</option><option value="ACTIVE">Published</option><option value="DRAFT">Draft</option><option value="ARCHIVED">Archived</option>
         </select>

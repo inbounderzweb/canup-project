@@ -17,15 +17,15 @@ export type CartLineView = {
   name: string;
   label: string;
   image: string | null;
-  unitPrice: number; // paise per paid unit: the sale price, or the offer's configured price (e.g. MRP) while an offer applies; (re-read from the DB, never trusted from the client)
+  unitPrice: number; // cents per paid unit: the sale price, or the offer's configured price (e.g. MRP) while an offer applies; (re-read from the DB, never trusted from the client)
   qty: number;
   inStock: boolean;
   // Buy X Get Y (all computed server-side; the browser only ever sends variantId + qty)
   paidQty: number;
   freeQty: number;
-  lineTotal: number; // paise actually payable for this line
+  lineTotal: number; // cents actually payable for this line
   offerLabel: string | null; // "Buy 4 Get 1 Free"
-  saved: number; // paise saved by the offer
+  saved: number; // cents saved by the offer
   hint: string | null; // "Add 1 more to get 1 free"
 };
 

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { youtubeId } from "@/lib/youtube";
-import { CAN_TYPE_VALUES, GST_RATES, PACKAGING_TYPES, PRINT_METHODS, SPEC_KEYS, UNITS } from "@/server/catalogue/can-config";
+import { CAN_TYPE_VALUES, PACKAGING_TYPES, PRINT_METHODS, SPEC_KEYS, UNITS } from "@/server/catalogue/can-config";
 
 const oid = z.string().regex(/^[a-f0-9]{24}$/, "Invalid id");
 const dollars = z.coerce.number().min(0).max(10_000_000)
@@ -28,8 +28,8 @@ export const specsInput = z.partialRecord(z.enum(SPEC_KEYS), z.union([
 export const b2bInput = z.object({
   unit: z.enum(UNITS).default("PIECE"),
   moq: qty.default(1),
-  gstRate: z.coerce.number().refine((n) => (GST_RATES as readonly number[]).includes(n), "Choose a valid GST rate").optional(),
-  priceIncludesGst: z.boolean().default(true),
+  taxRate: z.coerce.number().min(0, "0 to 100").max(100, "0 to 100").optional(),
+  priceIncludesTax: z.boolean().default(true),
   sampleAvailable: z.boolean().default(false),
   customQuoteRequired: z.boolean().default(false),
   packaging: z.object({
@@ -71,9 +71,6 @@ export const productInput = z.object({
   slug: z.string().trim().min(2).max(120).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Lowercase letters, digits and hyphens"),
   subtitle: z.string().trim().max(200).default(""),
   status: z.enum(["DRAFT", "ACTIVE", "ARCHIVED"]),
-  // Legacy product fields (notes, gender, inspired-by): optional, and left untouched on save when omitted (the can form never sends them).
-  gender: z.enum(["MEN", "WOMEN", "UNISEX", ""]).optional(),
-  inspiredByName: z.string().trim().max(120).optional(),
   // B2B can catalogue
   productCode: z.string().trim().max(40).regex(/^[A-Za-z0-9._-]*$/, "Letters, digits, . _ - only").default(""),
   canType: z.enum([...CAN_TYPE_VALUES, ""]).default(""),
@@ -87,7 +84,6 @@ export const productInput = z.object({
   description: z.string().trim().max(10_000).default(""),
   shortDescription: z.string().trim().max(500).default(""),
   videoUrl: z.string().trim().max(300).default("").refine((v) => !v || youtubeId(v) !== null, "Paste a YouTube link, e.g. https://www.youtube.com/watch?v=… or https://youtu.be/…"),
-  notes: z.object({ top: tagList, middle: tagList, base: tagList }).optional(),
   seo: z.object({ title: z.string().trim().max(70).default(""), description: z.string().trim().max(200).default(""), keywords: tagList.default([]) }).default({ title: "", description: "", keywords: [] }),
   variants: z.array(variantInput).min(1, "Add at least one size").max(20),
   images: z.array(z.discriminatedUnion("kind", [
@@ -97,4 +93,4 @@ export const productInput = z.object({
 });
 export type ProductInput = z.input<typeof productInput>;
 export type ProductParsed = z.output<typeof productInput>;
-export const toPaise = (r: number) => Math.round(r * 100);
+export const toCents = (r: number) => Math.round(r * 100);

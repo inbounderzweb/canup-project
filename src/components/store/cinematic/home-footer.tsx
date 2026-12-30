@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FacebookIcon, InstagramIcon, WhatsAppIcon } from "@/components/store/icons";
 import { Logo } from "@/components/store/logo";
-import { SOCIAL, STORES, mapUrl } from "@/components/store/site-config";
+import { CONTACT_EMAIL, SOCIAL } from "@/components/store/site-config";
 
 const SOCIAL_ICON = { instagram: InstagramIcon, facebook: FacebookIcon, whatsapp: WhatsAppIcon } as const;
 const head = "mb-5 text-[11px] font-semibold tracking-[0.3em] text-white uppercase";
@@ -18,7 +18,7 @@ export function HomeFooter() {
           <p className="mt-5 max-w-[320px] text-[15px] leading-7 text-silver-dim">
             Sealing machines, cans and containers, supplied in bulk with transparent wholesale pricing.
           </p>
-          <ul className="mt-7 flex gap-3">
+          {SOCIAL.length > 0 && <ul className="mt-7 flex gap-3">
             {SOCIAL.map((s) => {
               const Icon = SOCIAL_ICON[s.icon];
               return (
@@ -30,7 +30,7 @@ export function HomeFooter() {
                 </li>
               );
             })}
-          </ul>
+          </ul>}
         </div>
         <nav aria-label="Homepage sections">
           <h2 className={head}>Explore</h2>
@@ -49,23 +49,22 @@ export function HomeFooter() {
             <li><Link href="/custom-printing" className={link}>Custom printing</Link></li>
             <li><Link href="/support" className={link}>Support</Link></li>
             <li><Link href="/about" className={link}>About us</Link></li>
-            <li><Link href="/contact" className={link}>Contact</Link></li>
             <li><Link href="/account/orders" className={link}>Order tracking</Link></li>
           </ul>
         </nav>
         <div>
-          <h2 className={head}>Visit us</h2>
+          <h2 className={head}>Get in touch</h2>
           <ul className="space-y-3">
-            {STORES.map((s) => (
-              <li key={s.name}><a href={mapUrl(s.q)} target="_blank" rel="noopener noreferrer" className={link}>{s.name}, Bengaluru</a></li>
-            ))}
+            <li><Link href="/contact" className={link}>Send us a message</Link></li>
+            <li><a href="#bulk-order" className={link}>Ask for a quotation</a></li>
+            {CONTACT_EMAIL && <li><a href={`mailto:${CONTACT_EMAIL}`} className={link}>{CONTACT_EMAIL}</a></li>}
           </ul>
         </div>
       </div>
       <div>
         <div className="container-page flex flex-col items-center justify-between gap-2 py-6 pb-20 text-center text-[13px] text-silver-dim md:flex-row md:pb-6 md:text-left">
           <p>© {new Date().getFullYear()} Canup. All rights reserved.</p>
-          <p>Secure payments</p>
+          <p>Cash on delivery</p>
         </div>
       </div>
     </footer>

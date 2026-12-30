@@ -3,15 +3,15 @@ import type { NextConfig } from "next";
 const isDev = process.env.NODE_ENV !== "production";
 
 // CSP without per-request nonces keeps the public pages statically cacheable. Scripts are limited to this
-// origin plus Razorpay Checkout; Next.js needs 'unsafe-inline' for its bootstrap scripts without nonces.
+// origin; Next.js needs 'unsafe-inline' for its bootstrap scripts without nonces.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://checkout.razorpay.com`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://res.cloudinary.com https://*.googleusercontent.com https://*.razorpay.com https://i.ytimg.com",
+  "img-src 'self' data: blob: https://res.cloudinary.com https://*.googleusercontent.com https://i.ytimg.com",
   "font-src 'self' data:",
-  "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://checkout.razorpay.com" + (isDev ? " ws: wss:" : ""),
-  "frame-src https://api.razorpay.com https://checkout.razorpay.com https://www.youtube-nocookie.com",
+  "connect-src 'self'" + (isDev ? " ws: wss:" : ""),
+  "frame-src https://www.youtube-nocookie.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -44,24 +44,20 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=(self)" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=()" },
           { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
           ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" }]),
         ],
       },
     ];
   },
-  async rewrites() {
-    // Records saved before the rename may still point at /ikonix/... in public/.
-    return [{ source: "/ikonix/:path*", destination: "/canup/:path*" }];
-  },
   async redirects() {
     return [
-      // Legacy account routes → the new account section.
+      // Old account addresses → the new account section.
       { source: "/:path(profile|user-profile)", destination: "/account/profile", permanent: false },
       { source: "/orders", destination: "/account/orders", permanent: false },
       { source: "/addresses", destination: "/account/addresses", permanent: false },
-      // Legacy search submit went to /search?q=…; results now live on the shop page.
+      // Search results live on the shop page.
       { source: "/search", destination: "/shop", permanent: true },
     ];
   },

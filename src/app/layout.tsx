@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: "Canup | Wholesale Cans for Vendors & Bulk Buyers", template: "%s | Canup" },
   description: "Canup supplies aluminium, tin, beverage and custom cans in bulk to vendors, distributors, retailers and manufacturers, with transparent wholesale pricing and low minimum order quantities.",
-  openGraph: { siteName: "Canup", type: "website", locale: "en_IN" },
+  openGraph: { siteName: "Canup", type: "website", locale: "en_US" },
   icons: { icon: { url: "/canup/brand/mark.svg", type: "image/svg+xml" } }, 
 };
 

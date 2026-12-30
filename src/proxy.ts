@@ -2,8 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // Optimistic gate only (cookie present?). Real authentication + permission checks happen in the data layer
 // (src/server/auth/guard.ts) on every page and action, because a proxy check alone is not authorization.
-const ADMIN_COOKIE = "__Host-ikx_admin";
-const CUSTOMER_COOKIE = "__Host-ikx_session";
+const ADMIN_COOKIE = "__Host-canup_admin";
+const CUSTOMER_COOKIE = "__Host-canup_session";
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;

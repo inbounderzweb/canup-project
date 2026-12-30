@@ -1,6 +1,6 @@
-# Canup Perfumer: Audit (Phase 1, read-only)
+# Canup: Audit (Phase 1, read-only)
 
-Date: 2026-11-23. Scope: repository at `nextjs/canup` (Next.js 16, MongoDB/Mongoose, Cloudinary, Razorpay).
+Date: 2026-11-23. Scope: repository at `nextjs/canup` (Next.js 16, MongoDB/Mongoose, Cloudinary, an online payment provider that has since been removed).
 Method: code reading, `tsc`, `eslint`, `npm audit`, `next build`, Lighthouse (mobile, production build, localhost), `curl` header/SEO checks, a browser run of the customer and admin flows, and the existing integration scripts. **No application code was changed during this audit.** Secrets are not reproduced anywhere in these files.
 
 | File | Content |

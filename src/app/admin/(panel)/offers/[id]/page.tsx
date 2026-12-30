@@ -6,9 +6,10 @@ import { requireAdminPage } from "@/server/auth/guard";
 import { db } from "@/server/db";
 import { Promotion } from "@/server/models";
 import { loadCatalogue } from "../catalogue";
+import { toStoreInput } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Edit offer" };
-const ist = (d?: Date) => (d ? new Date(d.getTime() + 5.5 * 3600_000).toISOString().slice(0, 16) : "");
+const local = (d?: Date) => (d ? toStoreInput(d) : "");
 
 export default async function EditOfferPage({ params }: PageProps<"/admin/offers/[id]">) {
   await requireAdminPage("promotions.write");
@@ -19,7 +20,7 @@ export default async function EditOfferPage({ params }: PageProps<"/admin/offers
   const o = (await Promotion.findOne({ _id: id, type: "BUY_X_GET_Y", deletedAt: null }).lean()) as unknown as R | null;
   if (!o) notFound();
   const initial: OfferInitial = {
-    id, name: o.name, description: o.description ?? "", status: o.status, startsAt: ist(o.startsAt), endsAt: ist(o.endsAt),
+    id, name: o.name, description: o.description ?? "", status: o.status, startsAt: local(o.startsAt), endsAt: local(o.endsAt),
     usageLimitTotal: o.usageLimitTotal ? String(o.usageLimitTotal) : "", usageLimitPerCustomer: o.usageLimitPerCustomer ? String(o.usageLimitPerCustomer) : "", minQuantity: o.minQuantity ? String(o.minQuantity) : "",
     pricingBasis: o.pricingBasis ?? "SELLING", stackable: !!o.stackable, poolMode: o.poolMode ?? (o.poolAcrossProducts ? "SAME_SIZE" : "NONE"), priority: o.priority ?? 0,
     rules: o.variantRules.map((r) => ({ productId: String(r.productId), variantId: String(r.variantId), buy: r.buy, free: r.free })),

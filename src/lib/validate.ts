@@ -24,11 +24,11 @@ export function emailSuggestion(value: string): string | null {
   return local && fix ? `${local}@${fix}` : null;
 }
 
-/** The number in international form ("+91 98765 43210") if it is valid for that country, else an error message. */
+/** The number in international form ("+61 412 345 678") if it is valid for that country, else an error message. */
 export function checkPhone(value: string, country: CountryCode): { ok: true; phone: string } | { ok: false; error: string } {
   const v = value.trim();
   if (!v) return { ok: false, error: "Enter your phone number." };
-  if (!/^\+?[\d\s().-]+$/.test(v)) return { ok: false, error: "Use digits only, e.g. 98765 43210." };
+  if (!/^\+?[\d\s().-]+$/.test(v)) return { ok: false, error: "Use digits only, e.g. 412 345 678." };
   const p = parsePhoneNumberFromString(v, country);
   if (p?.isValid()) return { ok: true, phone: p.formatInternational() };
   const code = v.startsWith("+") ? "" : ` for +${getCountryCallingCode(country)}`;

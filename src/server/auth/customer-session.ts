@@ -12,7 +12,7 @@ import { linkVisitorToUser } from "@/server/marketing/campaigns";
 // Opaque, server-revocable token in an HttpOnly cookie (no tokens in localStorage). Only its SHA-256 is stored.
 // Lifetime is configurable in .env: CUSTOMER_SESSION_DAYS (absolute, default 30) and CUSTOMER_SESSION_IDLE_DAYS (sliding, default 30,
 // never longer than the absolute lifetime). Invalid or missing values fall back to the defaults; the absolute value is capped at 365.
-export const CUSTOMER_COOKIE = "__Host-ikx_session";
+export const CUSTOMER_COOKIE = "__Host-canup_session";
 const days = (v: string | undefined, d: number, max: number) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(n, max) : d; };
 export const customerSessionConfig = () => {
   const absDays = days(process.env.CUSTOMER_SESSION_DAYS, 30, 365);

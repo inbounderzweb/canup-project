@@ -1,19 +1,20 @@
 import { z } from "zod";
-import { COUNTRIES, normalizeMobile } from "@/lib/phone";
-import { INDIAN_STATES } from "@/lib/india";
+import { DEFAULT_COUNTRY, isCountry, postalError, stateRequired } from "@/lib/countries";
 import { checkPhone } from "@/lib/validate";
 
-const mobile = z.string().trim().transform((s, ctx) => {
-  const n = normalizeMobile(s);
-  if (!n) ctx.addIssue({ code: "custom", message: "Enter a valid mobile number" });
-  return n ?? "";
+const PHONE_HELP = "Enter a valid number with country code, e.g. +61 412 345 678";
+/** Required phone number from any country, stored as +<country><number>. The forms always send the country code. */
+export const phoneE164 = z.string().trim().max(32).transform((s, ctx) => {
+  const r = checkPhone(s, DEFAULT_COUNTRY);
+  if (!r.ok) { ctx.addIssue({ code: "custom", message: s ? PHONE_HELP : r.error }); return ""; }
+  return r.phone.replace(/[^+\d]/g, "");
 });
 /** Contact number from any country, stored as +<country><number>. Without a country code it is read as Australian. */
 const contactPhone = z.string().trim().max(24).transform((s, ctx) => {
   if (!s) return undefined;
-  const r = checkPhone(s, "AU");
+  const r = checkPhone(s, DEFAULT_COUNTRY);
   if (r.ok) return r.phone.replace(/[^+\d]/g, "");
-  ctx.addIssue({ code: "custom", message: "Enter a valid number with country code, e.g. +61 412 345 678" });
+  ctx.addIssue({ code: "custom", message: PHONE_HELP });
   return undefined;
 });
 
@@ -30,20 +31,20 @@ export const addressInput = z.object({
   id: z.string().regex(/^[a-f0-9]{24}$/).optional(),
   type: z.enum(["HOME", "WORK", "OTHER"]),
   fullName: z.string().trim().min(2, "Enter the recipient's name").max(80),
-  phone: mobile,
+  phone: phoneE164,
   line1: z.string().trim().min(3, "Enter the address").max(150),
   line2: z.string().trim().max(150).default(""),
   landmark: z.string().trim().max(100).default(""),
   city: z.string().trim().min(2, "Enter the city").max(80),
-  state: z.string().trim().min(2, "Select the state").max(80),
-  country: z.string().trim().toUpperCase().default("IN"),
-  postalCode: z.string().trim().min(3).max(12),
+  state: z.string().trim().max(80).default(""),
+  country: z.string().trim().toUpperCase().refine(isCountry, "Select the country"),
+  postalCode: z.string().trim().toUpperCase().max(12).default(""),
   makeDefault: z.boolean().default(false),
 }).superRefine((a, ctx) => {
-  const c = COUNTRIES[a.country];
-  if (!c) return ctx.addIssue({ code: "custom", path: ["country"], message: "We currently deliver within India only" });
-  if (!c.postal.test(a.postalCode)) ctx.addIssue({ code: "custom", path: ["postalCode"], message: `Enter a valid ${c.postalHint}` });
-  if (a.country === "IN" && !(INDIAN_STATES as readonly string[]).includes(a.state)) ctx.addIssue({ code: "custom", path: ["state"], message: "Select a valid state" });
+  if (!isCountry(a.country)) return;
+  const postal = postalError(a.country, a.postalCode);
+  if (postal) ctx.addIssue({ code: "custom", path: ["postalCode"], message: postal });
+  if (stateRequired(a.country) && a.state.length < 2) ctx.addIssue({ code: "custom", path: ["state"], message: "Enter the state, province or region" });
 });
 export type AddressInput = z.input<typeof addressInput>;
 

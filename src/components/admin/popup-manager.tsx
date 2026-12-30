@@ -7,6 +7,7 @@ import { Badge, Card, Field, Notice, button, inputCls } from "./ui";
 import { MediaPicker } from "./media/media-picker";
 import { thumb } from "@/lib/cloudinary-loader";
 import { Busy } from "@/components/loading/brand-loader";
+import { STORE_TZ_LABEL } from "@/lib/time";
 
 export type PopupRow = { id?: string; title: string; alt: string; desktopImageUrl: string; mobileImageUrl: string; linkUrl: string; delaySeconds: number; frequency: "ALWAYS" | "SESSION" | "DAILY" | "WEEKLY"; enabled: boolean; startsAt: string; endsAt: string };
 const blank: PopupRow = { title: "", alt: "", desktopImageUrl: "", mobileImageUrl: "", linkUrl: "", delaySeconds: 3, frequency: "SESSION", enabled: true, startsAt: "", endsAt: "" };
@@ -41,7 +42,7 @@ function PopupItem({ p, onEdit }: { p: PopupRow; onEdit: () => void }) {
         </div>
         <div className="min-w-0 flex-1">
           <p className="font-medium">{p.title} <Badge tone={p.enabled ? "ok" : "neutral"}>{p.enabled ? "Live" : "Off"}</Badge></p>
-          <p className="text-sm text-a-muted">{FREQ[p.frequency]} · after {p.delaySeconds}s{p.linkUrl ? ` · links to ${p.linkUrl}` : ""}{p.startsAt || p.endsAt ? ` · ${p.startsAt ? p.startsAt.replace("T", " ") : "now"} to ${p.endsAt ? p.endsAt.replace("T", " ") : "no end"} (IST)` : ""}</p>
+          <p className="text-sm text-a-muted">{FREQ[p.frequency]} · after {p.delaySeconds}s{p.linkUrl ? ` · links to ${p.linkUrl}` : ""}{p.startsAt || p.endsAt ? ` · ${p.startsAt ? p.startsAt.replace("T", " ") : "now"} to ${p.endsAt ? p.endsAt.replace("T", " ") : "no end"} (${STORE_TZ_LABEL})` : ""}</p>
         </div>
         <div className="flex items-center gap-2">
           <label className="inline-flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" role="switch" className="h-5 w-9 cursor-pointer accent-[var(--a-accent,#222222)]" checked={p.enabled} disabled={pending} onChange={(e) => run(() => setPopupEnabled(p.id!, e.target.checked))} /> {p.enabled ? "Enabled" : "Disabled"}</label>
@@ -77,7 +78,7 @@ function PopupForm({ initial, canWriteMedia, onDone }: { initial: PopupRow; canW
       <form onSubmit={submit} className="space-y-5" noValidate>
         {err && <Notice tone="danger">{err}</Notice>}
         <fieldset disabled={pending} className="grid gap-4 sm:grid-cols-2">
-          <Field label="Name (internal)" error={fe.title}><input className={inputCls} maxLength={80} value={f.title} onChange={(e) => set("title", e.target.value)} placeholder="Diwali offer" /></Field>
+          <Field label="Name (internal)" error={fe.title}><input className={inputCls} maxLength={80} value={f.title} onChange={(e) => set("title", e.target.value)} placeholder="New year offer" /></Field>
           <Field label="Image description (for screen readers)" error={fe.alt}><input className={inputCls} maxLength={160} value={f.alt} onChange={(e) => set("alt", e.target.value)} placeholder="Flat 20% off on bulk orders" /></Field>
           {slot("desktopImageUrl", "Desktop image", "Landscape, about 1200 × 800 px (3:2). Shown on screens wider than 768 px.")}
           {slot("mobileImageUrl", "Mobile image", "Portrait, about 800 × 1000 px (4:5). Shown on phones.")}
@@ -85,8 +86,8 @@ function PopupForm({ initial, canWriteMedia, onDone }: { initial: PopupRow; canW
           <Field label="Show after (seconds)" error={fe.delaySeconds}><input type="number" min={0} max={120} className={inputCls} value={f.delaySeconds} onChange={(e) => set("delaySeconds", Number(e.target.value))} /></Field>
           <Field label="How often per visitor" error={fe.frequency}><select className={inputCls} value={f.frequency} onChange={(e) => set("frequency", e.target.value as PopupRow["frequency"])}>{Object.entries(FREQ).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Start (optional, IST)" error={fe.startsAt}><input type="datetime-local" className={inputCls} value={f.startsAt} onChange={(e) => set("startsAt", e.target.value)} /></Field>
-            <Field label="End (optional, IST)" error={fe.endsAt}><input type="datetime-local" className={inputCls} value={f.endsAt} onChange={(e) => set("endsAt", e.target.value)} /></Field>
+            <Field label={`Start (optional, ${STORE_TZ_LABEL})`} error={fe.startsAt}><input type="datetime-local" className={inputCls} value={f.startsAt} onChange={(e) => set("startsAt", e.target.value)} /></Field>
+            <Field label={`End (optional, ${STORE_TZ_LABEL})`} error={fe.endsAt}><input type="datetime-local" className={inputCls} value={f.endsAt} onChange={(e) => set("endsAt", e.target.value)} /></Field>
           </div>
           <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={f.enabled} onChange={(e) => set("enabled", e.target.checked)} /> Enabled (visible to visitors; switches any other popup off)</label>
         </fieldset>

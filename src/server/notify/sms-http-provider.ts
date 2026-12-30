@@ -2,7 +2,7 @@ import "server-only";
 import type { SmsProvider } from "./sms-provider";
 
 /**
- * Generic HTTP SMS gateway (used for TheSMSBuddy and any similar Indian bulk-SMS panel).
+ * Generic HTTP SMS gateway (works with most bulk-SMS panels).
  * Everything provider-specific lives in environment variables, so no code change is needed when you read the
  * exact request format off the provider's API page. Secrets are referenced as {{ENV_NAME}} and never logged.
  *
@@ -10,19 +10,19 @@ import type { SmsProvider } from "./sms-provider";
  *   SMS_HTTP_METHOD         GET | POST                               (default GET)
  *   SMS_HTTP_BODY_FORMAT    query | form | json                      (default query; for GET it is always query)
  *   SMS_HTTP_PARAMS         key=value pairs joined by "&", e.g.
- *                           username={{SMS_USERNAME}}&password={{SMS_PASSWORD}}&sender={{SMS_SENDER_ID}}&to={mobile10}&message={message}&templateid={{SMS_TEMPLATE_ID}}&peid={{SMS_ENTITY_ID}}
+ *                           username={{SMS_USERNAME}}&password={{SMS_PASSWORD}}&sender={{SMS_SENDER_ID}}&to={mobile}&message={message}
  *   SMS_HTTP_HEADERS       optional JSON object, e.g. {"Authorization":"Bearer {{SMS_API_KEY}}"}
  *   SMS_HTTP_SUCCESS_REGEX optional regex the response text must match to count as sent (default: HTTP 2xx and no "error|fail|invalid|denied" in the body)
  *   SMS_HTTP_MESSAGE_ID_REGEX optional regex whose first group captures the provider message id from the response
  *
- * Built-in placeholders: {mobile} (+919876543210), {mobile91} (919876543210), {mobile10} (9876543210), {message}, {code}, {template_id} (per-message DLT id, falls back to SMS_TEMPLATE_ID).
+ * Built-in placeholders: {mobile} (+61412345678), {digits} (61412345678), {message}, {code}, {template_id} (for gateways that need approved templates; falls back to SMS_TEMPLATE_ID).
  */
 const env = (n: string) => process.env[n]?.trim() ?? "";
 
 function fill(template: string, vars: Record<string, string>, encode: boolean): string {
   return template
     .replace(/\{\{([A-Z0-9_]+)\}\}/g, (_, n: string) => (encode ? encodeURIComponent(env(n)) : env(n)))
-    .replace(/\{(mobile|mobile91|mobile10|message|code|template_id)\}/g, (_, n: string) => (encode ? encodeURIComponent(vars[n]) : vars[n]));
+    .replace(/\{(mobile|digits|message|code|template_id)\}/g, (_, n: string) => (encode ? encodeURIComponent(vars[n]) : vars[n]));
 }
 
 export class HttpSmsProvider implements SmsProvider {
@@ -30,13 +30,12 @@ export class HttpSmsProvider implements SmsProvider {
   readonly isMock = false;
 
   constructor() {
-    if (!env("SMS_HTTP_URL")) throw new Error("SMS_HTTP_URL is not set (OTP_PROVIDER=http)");
-    if (!env("SMS_HTTP_PARAMS") && !env("SMS_HTTP_HEADERS")) throw new Error("SMS_HTTP_PARAMS is not set (OTP_PROVIDER=http)");
+    if (!env("SMS_HTTP_URL")) throw new Error("SMS_HTTP_URL is not set (SMS_PROVIDER=http)");
+    if (!env("SMS_HTTP_PARAMS") && !env("SMS_HTTP_HEADERS")) throw new Error("SMS_HTTP_PARAMS is not set (SMS_PROVIDER=http)");
   }
 
   async send(to: string, message: string, opts?: { templateId?: string }): Promise<{ messageId?: string }> {
-    const digits = to.replace(/\D/g, "");
-    const vars = { template_id: opts?.templateId || env("SMS_TEMPLATE_ID"), mobile: to, mobile91: digits.startsWith("91") ? digits : `91${digits}`, mobile10: digits.slice(-10), message, code: (message.match(/\b\d{4,8}\b/) ?? [""])[0] };
+    const vars = { template_id: opts?.templateId || env("SMS_TEMPLATE_ID"), mobile: to, digits: to.replace(/[^0-9]/g, ""), message, code: (message.match(/\b\d{4,8}\b/) ?? [""])[0] };
     const method = (env("SMS_HTTP_METHOD") || "GET").toUpperCase() === "POST" ? "POST" : "GET";
     const format = method === "GET" ? "query" : (env("SMS_HTTP_BODY_FORMAT") || "query").toLowerCase();
     const base = fill(env("SMS_HTTP_URL"), vars, true);

@@ -19,7 +19,7 @@ export type ProductCardDTO = {
   name: string;
   categoryName: string | null;
   image: ImageDTO | null;
-  variant: VariantDTO | null; // first sellable variant (legacy cards show the first size)
+  variant: VariantDTO | null; // first sellable variant (cards show the first size)
   inStock: boolean;
 };
 
@@ -38,8 +38,6 @@ export type ProductDetailDTO = ProductCardDTO & {
   description: string | null;
   subtitle: string | null;
   categorySlug: string | null;
-  inspiredByName: string | null;
-  notes: { top: string[]; middle: string[]; base: string[] };
   images: ImageDTO[]; // main + gallery (variant photos are reached through the variant)
   variants: VariantDTO[];
   seoTitle: string | null;

@@ -3,7 +3,7 @@ import { ACTIVE_STATUS, ObjectId, defineModel, int, money } from "./_shared";
 
 // Coupons and automatic offers share one engine (src/server/pricing), so they share one collection.
 //   PERCENTAGE     value = basis points (1500 = 15%)
-//   FIXED_AMOUNT   value = paise
+//   FIXED_AMOUNT   value = cents
 //   BUY_X_GET_Y    buyQuantity + getQuantity at getDiscountBps off (10000 = free): B1G1, B2G1, B3G1
 //   FREE_SHIPPING
 const targetSchema = new Schema(
@@ -37,7 +37,7 @@ const promotionSchema = new Schema(
     getDiscountBps: { ...int(1), max: 10000, default: 10000 },
     variantRules: { type: [variantRuleSchema], default: [] },
     pricingBasis: { type: String, enum: ["SELLING", "MRP"], default: "SELLING" }, // which price values the free units in the savings figure
-    poolAcrossProducts: { type: Boolean, default: false }, // legacy: same as poolMode SAME_SIZE
+    poolAcrossProducts: { type: Boolean, default: false }, // older offers: same as poolMode SAME_SIZE
     poolMode: { type: String, enum: ["NONE", "SAME_SIZE", "ANY"], default: "NONE" }, // NONE = per variant; SAME_SIZE = same size across products; ANY = every variant in the offer. Cheapest units are free.
     minQuantity: int(1), // total units of the variant needed before the offer applies
     firstOrderOnly: { type: Boolean, default: false },

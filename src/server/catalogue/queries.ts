@@ -11,8 +11,8 @@ import { youtubeId } from "@/lib/youtube";
 type LeanImage = { _id: Types.ObjectId; variantId?: Types.ObjectId | null; url: string; width: number; height: number; alt?: string; sortOrder: number };
 type LeanVariant = { _id: Types.ObjectId; sku: string; label: string; sizeValue?: number | null; regularPrice: number; salePrice: number; isActive: boolean; sortOrder: number };
 type LeanProduct = {
-  _id: Types.ObjectId; legacyId?: string; slug: string; name: string; subtitle?: string; description?: string;
-  primaryCategoryId?: Types.ObjectId | null; inspiredByName?: string; notes?: { top: string[]; middle: string[]; base: string[] };
+  _id: Types.ObjectId; slug: string; name: string; subtitle?: string; description?: string;
+  primaryCategoryId?: Types.ObjectId | null;
   variants: LeanVariant[]; images: LeanImage[]; primaryImageId?: Types.ObjectId | null; seo?: { title?: string; description?: string }; videoUrl?: string;
 };
 type LeanInventory = { variantId: Types.ObjectId; tracked: boolean; manualAvailability: string; onHand: number; reserved: number };
@@ -87,7 +87,7 @@ export async function getCategoryProducts(categorySlug: string, limit = 8): Prom
   await db();
   const ids = await categoryWithChildren(categorySlug);
   if (!ids) return [];
-  const found = (await Product.find({ categoryIds: { $in: ids }, ...PUBLIC }, CARD_FIELDS).sort({ legacyId: 1, _id: 1 }).limit(limit).lean()) as unknown as LeanProduct[];
+  const found = (await Product.find({ categoryIds: { $in: ids }, ...PUBLIC }, CARD_FIELDS).sort({ _id: 1 }).limit(limit).lean()) as unknown as LeanProduct[];
   return cards(found);
 }
 
@@ -102,7 +102,7 @@ export async function getRelatedProducts(productId: string, categorySlug: string
 }
 
 const SHOP_PAGE_SIZE = 12;
-type ShopLean = LeanProduct & { categoryIds?: Types.ObjectId[]; tags?: string[]; ratingAverage?: number; ratingCount?: number; legacyId?: string; createdAt?: Date };
+type ShopLean = LeanProduct & { categoryIds?: Types.ObjectId[]; tags?: string[]; ratingAverage?: number; ratingCount?: number; createdAt?: Date };
 
 /**
  * Shop grid with its filters. The category's products are read once and filtered here, so the counts beside each filter
@@ -124,7 +124,7 @@ export async function getShopListing(s: ShopState): Promise<{ items: ShopCardDTO
     const cat = catRows.find((c) => c.slug === s.cat);
     if (cat) query.categoryIds = { $in: catRows.filter((c) => c === cat || String(c.parentId) === String(cat._id)).map((c) => c._id) };
   }
-  const lean = (await Product.find(query, `${CARD_FIELDS} categoryIds tags ratingAverage ratingCount legacyId createdAt`).lean()) as unknown as ShopLean[];
+  const lean = (await Product.find(query, `${CARD_FIELDS} categoryIds tags ratingAverage ratingCount createdAt`).lean()) as unknown as ShopLean[];
 
   const needle = s.q.toLowerCase();
   const scope = needle ? lean.filter((p) => [p.name, ...(p.tags ?? []), ...p.variants.map((v) => v.sku)].some((t) => t.toLowerCase().includes(needle))) : lean;
@@ -150,7 +150,7 @@ export async function getShopListing(s: ShopState): Promise<{ items: ShopCardDTO
 
   type R = (typeof rows)[number];
   const rank = (r: R) => best.get(r.card.id) ?? Number.MAX_SAFE_INTEGER;
-  const featured = (a: R, b: R) => rank(a) - rank(b) || Number(a.p.legacyId ?? 999_999) - Number(b.p.legacyId ?? 999_999) || a.card.id.localeCompare(b.card.id);
+  const featured = (a: R, b: R) => rank(a) - rank(b) || a.card.id.localeCompare(b.card.id);
   const by: Record<ShopState["sort"], (a: R, b: R) => number> = {
     featured,
     "price-asc": (a, b) => a.price - b.price || featured(a, b),
@@ -181,8 +181,6 @@ export async function getProductBySlug(slug: string): Promise<ProductDetailDTO |
     description: p.description ?? null,
     subtitle: p.subtitle ?? null,
     categorySlug: cat?.slug ?? null,
-    inspiredByName: p.inspiredByName ?? null,
-    notes: p.notes ?? { top: [], middle: [], base: [] },
     images: gallery.map((i) => toImage(i, p.name)!).filter(Boolean),
     variants: sellable(p).map((v) => toVariant(p, v, stock)),
     seoTitle: p.seo?.title ?? null,
@@ -191,23 +189,13 @@ export async function getProductBySlug(slug: string): Promise<ProductDetailDTO |
   };
 }
 
-/** Legacy /product-details/:pid?vid= → new slug (+ variant id) for 301 redirects. */
-export async function resolveLegacyProduct(pid: string, vid?: string | null) {
-  await db();
-  const p = (await Product.findOne({ legacyId: pid, deletedAt: null }, "slug variants._id variants.legacyId").lean()) as unknown as
-    | { slug: string; variants: { _id: Types.ObjectId; legacyId?: string }[] } | null;
-  if (!p) return null;
-  const variant = vid ? p.variants.find((v) => v.legacyId === vid) : undefined;
-  return { slug: p.slug, variantId: variant ? String(variant._id) : null };
-}
-
 /** Header search: prefix/substring match on name, inspiration, SKU. Escaped regex, max 10 results. */
 export async function searchProducts(q: string, limit = 10): Promise<ProductCardDTO[]> {
   const term = q.trim().slice(0, 60);
   if (!term) return [];
   await db();
   const rx = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
-  const found = (await Product.find({ ...PUBLIC, $or: [{ name: rx }, { inspiredByName: rx }, { "variants.sku": rx }] }, CARD_FIELDS).limit(limit).lean()) as unknown as LeanProduct[];
+  const found = (await Product.find({ ...PUBLIC, $or: [{ name: rx }, { "variants.sku": rx }] }, CARD_FIELDS).limit(limit).lean()) as unknown as LeanProduct[];
   return cards(found);
 }
 

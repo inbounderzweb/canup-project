@@ -1,3 +1,4 @@
+import { addDays, fromStoreTime } from "@/lib/time";
 export const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 export const pageParam = (v: string | string[] | undefined) => Math.max(1, Math.min(10_000, parseInt(one(v), 10) || 1));
 export const objectIdRe = /^[a-f0-9]{24}$/;
@@ -25,11 +26,11 @@ export function sortParam<K extends string>(sp: { sort?: string | string[]; dir?
 /** Query string without empty values. */
 export const qs = (o: Record<string, string | number | boolean | null | undefined>) =>
   new URLSearchParams(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== "" && v !== false).map(([k, v]) => [k, String(v)])).toString();
-/** YYYY-MM-DD (India time) bounds; `to` is inclusive. Invalid input is ignored. */
+/** YYYY-MM-DD (store time) bounds; `to` is inclusive. Invalid input is ignored. */
 export function dateRange(from: string, to: string): { $gte?: Date; $lt?: Date } | undefined {
-  const ok = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(new Date(`${s}T00:00:00+05:30`).getTime());
+  const ok = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(fromStoreTime(s).getTime());
   const r: { $gte?: Date; $lt?: Date } = {};
-  if (ok(from)) r.$gte = new Date(`${from}T00:00:00+05:30`);
-  if (ok(to)) r.$lt = new Date(new Date(`${to}T00:00:00+05:30`).getTime() + 86_400_000);
+  if (ok(from)) r.$gte = fromStoreTime(from);
+  if (ok(to)) r.$lt = fromStoreTime(addDays(to, 1));
   return r.$gte || r.$lt ? r : undefined;
 }

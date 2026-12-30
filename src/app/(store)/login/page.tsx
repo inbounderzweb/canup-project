@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCustomer } from "@/server/auth/customer-session";
 import { googleConfigured } from "@/server/auth/google";
-import { safeNext } from "@/lib/phone";
+import { safeNext } from "@/lib/safe-next";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Sign in", robots: { index: false } };

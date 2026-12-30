@@ -45,20 +45,20 @@ export default async function OrderDetail({ params }: PageProps<"/account/orders
             <Row l={`Shipping (${o.shippingMethod})`} v={o.shipping ? formatMoney(o.shipping) : "Free"} />
             {o.packing > 0 && <Row l="Packing" v={formatMoney(o.packing)} />}
             {o.tax > 0 && <Row l="Tax" v={formatMoney(o.tax)} />}
-            <Row l={paid ? "Total paid" : "Total"} v={formatMoney(o.total)} bold />
+            <Row l={paid ? "Total paid" : o.payment.due ? "To pay on delivery" : "Total"} v={formatMoney(o.total)} bold />
           </dl>
           <dl className="mt-4 space-y-1.5 border-t border-line pt-3 text-sm text-ink">
-            <Row l="Payment status" v={o.payment.status.replace(/_/g, " ").toLowerCase()} />
-            {o.payment.method && <Row l="Method" v={`${o.payment.method}${o.payment.methodDetail ? ` · ${o.payment.methodDetail}` : ""}`} />}
+            <Row l="Payment status" v={o.payment.label} />
+            {o.payment.method && <Row l="Method" v={`${o.payment.method === "cod" ? "Cash on delivery" : o.payment.method}${o.payment.methodDetail ? ` · ${o.payment.methodDetail}` : ""}`} />}
             {o.payment.transactionId && <Row l="Transaction ID" v={o.payment.transactionId} />}
           </dl>
         </Card>
         <Card title="Delivery address">
-          <address className="text-sm not-italic text-ink"><b>{o.address.name}</b><br />{o.address.lines.map((l) => <span key={l}>{l}<br /></span>)}{o.address.city}, {o.address.state} {o.address.postalCode}<br />{o.address.phone}</address>
+          <address className="text-sm not-italic text-ink"><b>{o.address.name}</b><br />{o.address.lines.map((l) => <span key={l}>{l}<br /></span>)}{o.address.phone}</address>
         </Card>
       </div>
       <div className="flex flex-wrap gap-2">
-        {paid && <a href={`/api/account/orders/${o.orderNumber}/invoice`} className={btnGhost}>Download invoice (PDF)</a>}
+        {(paid || o.payment.due) && <a href={`/api/account/orders/${o.orderNumber}/invoice`} className={btnGhost}>Download invoice (PDF)</a>}
         <ReorderButton orderNumber={o.orderNumber} />
       </div>
     </div>

@@ -4,9 +4,9 @@ import "./models"; // register every Canup model before any query
 
 type Cache = { conn: typeof mongoose | null; promise: Promise<typeof mongoose> | null };
 declare global {
-  var __ikxMongoose: Cache | undefined;
+  var __canupMongoose: Cache | undefined;
 }
-const cache: Cache = (globalThis.__ikxMongoose ??= { conn: null, promise: null });
+const cache: Cache = (globalThis.__canupMongoose ??= { conn: null, promise: null });
 
 /** Shared connection, reused across hot reloads and requests. Schema/indexes are owned by setup-db.ts. */
 export async function db(): Promise<typeof mongoose> {

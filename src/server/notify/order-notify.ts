@@ -7,20 +7,19 @@ import { getSmsProvider } from "./sms-provider";
 import { buildInvoiceForNotification } from "@/server/customer/invoice";
 import { emailConfigured, sendEmail, validEmail } from "./email";
 import { esc, renderOrderEmail, type EmailOrder } from "./email-template";
-import { carrierLabel } from "../../lib/shipment-tracking";
+import { OWN_DELIVERY } from "../../lib/shipment-tracking";
 import { formatMoneyExact } from "@/lib/currency";
 
 export const ORDER_EVENTS = ["CONFIRMED", "PROCESSING", "PACKED", "SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED", "DELIVERY_FAILED", "CANCELLED", "REFUNDED", "RETURN_REQUESTED", "RETURNED"] as const;
 export type OrderEvent = (typeof ORDER_EVENTS)[number];
 
 /**
- * SMS wording per event. Indian operators only deliver text matching a DLT-approved template, so register these
- * (variables become {#var#}) and set SMS_TEMPLATE_ID_<EVENT>. Events without a template id send email only.
- * Override the wording with SMS_TEXT_<EVENT> if your approved template differs.
+ * SMS wording per event. Override with SMS_TEXT_<EVENT>. SMS_TEMPLATE_ID_<EVENT> is only needed for gateways that
+ * require approved templates.
  */
 const SMS_DEFAULT: Partial<Record<OrderEvent, string>> = {
   CONFIRMED: "Your Canup order {order} is confirmed. Total {total}. Thank you for shopping with us.",
-  SHIPPED: "Your Canup order {order} has been shipped via {carrier}. Tracking number: {tracking}.",
+  SHIPPED: "Your Canup order {order} has been shipped and is on its way.",
   OUT_FOR_DELIVERY: "Your Canup order {order} is out for delivery today.",
   DELIVERED: "Your Canup order {order} has been delivered. Thank you for shopping with us.",
   DELIVERY_FAILED: "Delivery of your Canup order {order} was unsuccessful. We will contact you shortly.",
@@ -30,7 +29,7 @@ export const smsDefaultText = (e: OrderEvent) => SMS_DEFAULT[e];
 const errText = (e: unknown) => String(e instanceof Error ? e.message : e).slice(0, 300);
 
 type O = EmailOrder & { _id: Types.ObjectId; contact: { name: string; email?: string; phone: string }; statusHistory: { from?: string; to: string; description?: string }[] };
-const loadOrder = async (id: unknown) => (await Order.findById(id as never, "orderNumber placedAt grandTotal paymentStatus cancelReason contact items shipments statusHistory").lean()) as unknown as O | null;
+const loadOrder = async (id: unknown) => (await Order.findById(id as never, "orderNumber placedAt grandTotal paymentStatus paymentMethod cancelReason contact items shipments statusHistory").lean()) as unknown as O | null;
 const finish = (id: unknown, patch: Record<string, unknown>) => Notification.updateOne({ _id: id as never }, { $set: patch });
 
 /** The Notification row is written first (unique dedupeKey), so a repeated request or webhook can never send twice. */
@@ -55,13 +54,12 @@ async function deliverEmail(nid: unknown, o: O, event: OrderEvent, to: string) {
 
 async function deliverSms(nid: unknown, o: O, event: OrderEvent) {
   const sh = o.shipments[0];
-  const vars: Record<string, string> = { order: o.orderNumber, total: formatMoneyExact(o.grandTotal), carrier: sh?.carrier ? carrierLabel(sh.carrier) : "our courier", tracking: sh?.trackingNumber ?? "will follow" };
+  const vars: Record<string, string> = { order: o.orderNumber, total: formatMoneyExact(o.grandTotal), carrier: sh?.carrier ? sh.carrier : OWN_DELIVERY, tracking: sh?.trackingNumber ?? "will follow" };
   const tplId = process.env[`SMS_TEMPLATE_ID_${event}`]?.trim();
   const text = process.env[`SMS_TEXT_${event}`]?.trim() || SMS_DEFAULT[event]!;
   try {
-    const mobile = o.contact.phone.startsWith("+") ? o.contact.phone : `+91${o.contact.phone.replace(/\D/g, "").slice(-10)}`;
+    const mobile = o.contact.phone; // stored with its country code
     const provider = getSmsProvider();
-    if (!tplId) return void (await finish(nid, { status: "SKIPPED", lastError: `No DLT template id (set SMS_TEMPLATE_ID_${event})` }));
     if (provider.isMock) return void (await finish(nid, { status: "SKIPPED", lastError: "Mock provider" }));
     const r = await provider.send(mobile, text.replace(/\{(\w+)\}/g, (_, n: string) => vars[n] ?? ""), { templateId: tplId });
     await Notification.updateOne({ _id: nid as never }, { $set: { status: "SENT", sentAt: new Date(), providerMessageId: r.messageId, lastError: null }, $inc: { attempts: 1 } });
@@ -89,7 +87,7 @@ export async function notifyOrder(orderId: unknown, event: OrderEvent, from?: st
   if (event === "CONFIRMED" && adminTo && validEmail(adminTo) && emailConfigured()) {
     const a = await claim(`${key}:ADMIN`, "EMAIL", "ADMIN_NEW_ORDER", adminTo, o, event, from, "ADMIN");
     if (a) try {
-      const r = await sendEmail({ to: adminTo, subject: `New paid order ${o.orderNumber} · ${formatMoneyExact(o.grandTotal)}`, text: `${o.contact.name} (${o.contact.phone}) placed ${o.orderNumber} for ${formatMoneyExact(o.grandTotal)}.`, html: `<p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#222222;border-left:3px solid #f63119;padding-left:12px">${esc(o.contact.name)} (${esc(o.contact.phone)}) placed <b>${esc(o.orderNumber)}</b> for ${formatMoneyExact(o.grandTotal)}.</p>` });
+      const r = await sendEmail({ to: adminTo, subject: `New ${o.paymentMethod === "COD" ? "cash on delivery" : "paid"} order ${o.orderNumber} · ${formatMoneyExact(o.grandTotal)}`, text: `${o.contact.name} (${o.contact.phone}) placed ${o.orderNumber} for ${formatMoneyExact(o.grandTotal)}.`, html: `<p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#222222;border-left:3px solid #f63119;padding-left:12px">${esc(o.contact.name)} (${esc(o.contact.phone)}) placed <b>${esc(o.orderNumber)}</b> for ${formatMoneyExact(o.grandTotal)}.</p>` });
       await Notification.updateOne({ _id: a._id }, { $set: { status: "SENT", sentAt: new Date(), providerMessageId: r.messageId }, $inc: { attempts: r.attempts } });
     } catch (e) { await Notification.updateOne({ _id: a._id }, { $set: { status: "FAILED", lastError: errText(e) } }); }
   }

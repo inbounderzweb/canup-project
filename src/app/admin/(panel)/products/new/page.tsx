@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "New product" };
 const blank: ProductFormData = {
   name: "", slug: "", subtitle: "", status: "DRAFT", productCode: "", canType: "", brandName: "", categoryIds: [], description: "", shortDescription: "", videoUrl: "",
   specs: {}, customFields: [], tags: [], applications: [], b2b: blankB2B(), seo: { title: "", description: "", keywords: [] },
-  variants: [blankVariant()], images: [], reviewIssues: [], legacy: false,
+  variants: [blankVariant()], images: [], reviewIssues: [], unconverted: false,
 };
 
 export default async function NewProductPage() {

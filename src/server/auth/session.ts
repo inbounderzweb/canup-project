@@ -10,7 +10,7 @@ import { clientMeta } from "./request";
 
 // "__Host-" prefix: Secure, Path=/, no Domain → the cookie cannot be set by sibling subdomains.
 // Browsers treat http://localhost as secure for Secure cookies, so the prefix works in development too.
-export const ADMIN_COOKIE = "__Host-ikx_admin";
+export const ADMIN_COOKIE = "__Host-canup_admin";
 const IDLE_MS = 2 * 3600 * 1000; // sliding idle timeout
 const TOUCH_EVERY_MS = 60 * 1000; // write lastSeenAt at most once a minute
 

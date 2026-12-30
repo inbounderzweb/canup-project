@@ -41,7 +41,7 @@ export async function recordCampaignVisit(u: Utm, meta: { landingPath: string; r
   }
   let referrerHost: string | undefined;
   try { referrerHost = meta.referrer ? new URL(meta.referrer).hostname.slice(0, 120) : undefined; } catch { /* not a URL */ }
-  const salt = process.env.SESSION_SECRET || process.env.OTP_PEPPER || "ikx";
+  const salt = process.env.SESSION_SECRET || process.env.OTP_PEPPER || "canup";
   await CampaignVisit.create({
     visitorId, userId: meta.userId ? new Types.ObjectId(meta.userId) : null,
     source: u.source, medium: u.medium, campaign: u.campaign, term: u.term, content: u.content, utmId: u.utmId, clickIds: u.clickIds,

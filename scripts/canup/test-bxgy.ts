@@ -12,7 +12,7 @@ t("Buy 4 Get 1: quantity table (spec formula)", () => {
   const cases: [number, number, number][] = [[1, 0, 1], [3, 0, 3], [4, 0, 4], [5, 1, 4], [8, 1, 7], [9, 1, 8], [10, 2, 8], [15, 3, 12]];
   for (const [q, free, paid] of cases) { const r = bxgyQuantities(q, rule); assert.deepEqual([r.free, r.paid], [free, paid], `qty ${q}`); assert.equal(r.free + r.paid, q); }
 });
-t("worked example: 5 × ₹569 at Buy 4 Get 1 → pays ₹2,276", () => {
+t("worked example: 5 × $569 at Buy 4 Get 1 → pays $2,276", () => {
   const r = bxgyPrice(5, { buy: 4, free: 1 }, { sale: 56900, mrp: 59900 });
   assert.equal(r.paid, 4); assert.equal(r.free, 1); assert.equal(r.payable, 227600); assert.equal(r.savings, 56900);
 });
@@ -74,11 +74,11 @@ t("pickOffer skips offers whose minimum quantity isn't met", () => {
   assert.equal(pickOffer([o], 5), null); assert.equal(pickOffer([o], 6)?.id, "m"); assert.equal(pickOffer([], 6), null);
 });
 t("label", () => assert.equal(offerLabel({ buy: 4, free: 1 }), "Buy 4 Get 1 Free"));
-t("pooling: Oud ×3 (₹569) + Sauvage ×2 (₹474), 30 ml Buy 4 Get 1 → 1 free, taken from the cheapest line", () => {
-  const r = bxgyPool([{ id: "oud", total: 3, sale: 56900, mrp: 59900 }, { id: "sauvage", total: 2, sale: 47400, mrp: 49900 }], { buy: 4, free: 1 });
+t("pooling: Classic ×3 ($569) + Sleek ×2 ($474), 330 ml Buy 4 Get 1 → 1 free, taken from the cheapest line", () => {
+  const r = bxgyPool([{ id: "classic", total: 3, sale: 56900, mrp: 59900 }, { id: "sleek", total: 2, sale: 47400, mrp: 49900 }], { buy: 4, free: 1 });
   assert.equal(r.group.total, 5); assert.equal(r.group.free, 1);
-  assert.deepEqual(r.lines.get("sauvage"), { paid: 1, free: 1, unit: 47400, payable: 47400, savings: 47400 });
-  assert.deepEqual(r.lines.get("oud"), { paid: 3, free: 0, unit: 56900, payable: 3 * 56900, savings: 0 });
+  assert.deepEqual(r.lines.get("sleek"), { paid: 1, free: 1, unit: 47400, payable: 47400, savings: 47400 });
+  assert.deepEqual(r.lines.get("classic"), { paid: 3, free: 0, unit: 56900, payable: 3 * 56900, savings: 0 });
   const pay = [...r.lines.values()].reduce((a, x) => a + x.payable, 0); assert.equal(pay, 3 * 56900 + 47400);
 });
 t("pooling: free units spill into the next-cheapest line when the cheapest runs out", () => {

@@ -71,8 +71,7 @@ export default function AboutPage() {
             {WHY_CHOOSE.map((w, i) => (
               <li key={w.title} className="reveal flex flex-col bg-white p-6 md:p-7">
                 <span className="font-heading text-[40px] leading-none font-extrabold text-accent">0{i + 1}</span>
-                {/* eslint-disable-next-line @next/next/no-img-element -- small decorative vector */}
-                <img src={w.icon} alt="" width={56} height={56} className="mt-4 h-14 w-14 object-contain" />
+                <w.Icon className="mt-4 h-12 w-12 text-navy" strokeWidth={1.3} />
                 <h3 className="mt-4 font-heading text-[21px] leading-tight font-bold text-heading">{w.title}</h3>
                 <p className="mt-2 text-[14px] leading-6 text-body">{w.text}</p>
               </li>

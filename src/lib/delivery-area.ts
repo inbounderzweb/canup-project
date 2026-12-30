@@ -1,33 +1,40 @@
-import { INDIAN_STATES } from "./india";
+import { COUNTRIES, countryName, isCountry } from "./countries";
 
 /**
  * Where the store delivers. Stored as one admin setting; used by the admin form, the checkout screen and the server.
- *  ALL_INDIA       every state and PIN
- *  STATES          only the chosen states
- *  EXCLUDE_STATES  all of India except the chosen states
- *  PINCODES        only the listed PIN codes; an entry of 3-5 digits is a prefix (e.g. 560 = all of Bengaluru)
+ *  WORLDWIDE  every country
+ *  COUNTRIES  only the chosen countries
+ *  EXCLUDE    every country except the chosen ones
+ *  POSTAL     only the listed postal codes inside one country; an entry also covers every code that starts with it
  */
-export const AREA_MODES = ["ALL_INDIA", "STATES", "EXCLUDE_STATES", "PINCODES"] as const;
-export type DeliveryArea = { mode: (typeof AREA_MODES)[number]; states: string[]; pincodes: string[]; message: string };
-export const DEFAULT_AREA: DeliveryArea = { mode: "ALL_INDIA", states: [], pincodes: [], message: "" };
+export const AREA_MODES = ["WORLDWIDE", "COUNTRIES", "EXCLUDE", "POSTAL"] as const;
+export type DeliveryArea = { mode: (typeof AREA_MODES)[number]; countries: string[]; postalCountry: string; postalCodes: string[]; message: string };
+export const DEFAULT_AREA: DeliveryArea = { mode: "WORLDWIDE", countries: [], postalCountry: "", postalCodes: [], message: "" };
 
-export const parsePincodes = (raw: string): string[] => [...new Set(raw.split(/[\s,;]+/).map((s) => s.trim()).filter((s) => /^\d{3,6}$/.test(s)))];
-export const validStates = (s: string[]) => s.filter((x) => (INDIAN_STATES as readonly string[]).includes(x));
+const tidy = (s: string) => s.replace(/[\s-]/g, "").toUpperCase();
+/** Codes are separated by commas or new lines, because some countries' codes contain a space ("SW1A 1AA"). */
+export const parsePostalCodes = (raw: string): string[] => [...new Set(raw.split(/[,;\n]+/).map(tidy).filter((s) => /^[A-Z0-9]{1,12}$/.test(s)))];
+export const validCountries = (c: string[]) => [...new Set(c.filter(isCountry))];
 
-export function serviceable(a: DeliveryArea, state: string, pin: string): boolean {
+export function serviceable(a: DeliveryArea, country: string, postalCode: string): boolean {
+  if (!country) return true; // nothing chosen yet
   switch (a.mode) {
-    case "ALL_INDIA": return true;
-    case "STATES": return !state || a.states.includes(state);
-    case "EXCLUDE_STATES": return !state || !a.states.includes(state);
-    case "PINCODES": return pin.length < 6 ? true : a.pincodes.some((p) => pin.startsWith(p)); // an incomplete PIN is judged once it has 6 digits
+    case "WORLDWIDE": return true;
+    case "COUNTRIES": return a.countries.includes(country);
+    case "EXCLUDE": return !a.countries.includes(country);
+    case "POSTAL": return country === a.postalCountry && (!postalCode.trim() || a.postalCodes.some((p) => tidy(postalCode).startsWith(p)));
   }
 }
 
+/** Countries a customer may choose at checkout. */
+export const deliverableCountries = (a: DeliveryArea) => COUNTRIES.filter((c) => serviceable(a, c.code, ""));
+
+const list = (codes: string[]) => (codes.length > 12 ? `${codes.length} countries` : codes.map(countryName).join(", "));
 export function areaSummary(a: DeliveryArea): string {
-  if (a.mode === "ALL_INDIA") return "We deliver all over India.";
-  if (a.mode === "STATES") return `We deliver to: ${a.states.join(", ") || "no states yet"}.`;
-  if (a.mode === "EXCLUDE_STATES") return `We deliver all over India except: ${a.states.join(", ") || "nowhere"}.`;
-  return "We deliver to selected PIN codes only.";
+  if (a.mode === "WORLDWIDE") return "We deliver worldwide.";
+  if (a.mode === "COUNTRIES") return `We deliver to: ${list(a.countries) || "no countries yet"}.`;
+  if (a.mode === "EXCLUDE") return a.countries.length ? `We deliver worldwide except: ${list(a.countries)}.` : "We deliver worldwide.";
+  return `We deliver to selected postal codes in ${countryName(a.postalCountry) || "one country"} only.`;
 }
 
 export const notServiceableMessage = (a: DeliveryArea) => a.message || "Sorry, we don't deliver to this location yet.";

@@ -14,8 +14,8 @@ export function DeliveryManager({ methods, canWrite }: { methods: MethodRow[]; c
     <div className="space-y-4">
       {methods.length === 0 && <Notice tone="warn">No delivery methods yet. Customers can’t check out until you add at least one active method.</Notice>}
       {methods.map((m) => <Method key={m.id} initial={m} canWrite={canWrite} />)}
-      {/* "Add delivery method" is switched off for now (one standard method is used at checkout). Re-enable by restoring the line below.
-      {canWrite && <Method initial={blank} canWrite isNew />} */}
+      {/* Checkout uses one standard method, so adding is only offered until the first one exists. */}
+      {canWrite && methods.length === 0 && <Method initial={blank} canWrite isNew />}
     </div>
   );
 }
@@ -23,7 +23,7 @@ export function DeliveryManager({ methods, canWrite }: { methods: MethodRow[]; c
 function Method({ initial, canWrite, isNew = false }: { initial: MethodRow; canWrite: boolean; isNew?: boolean }) {
   const router = useRouter();
   const [m, setM] = useState(initial);
-  const [open, setOpen] = useState(isNew ? false : false);
+  const [open, setOpen] = useState(false);
   const [msg, setMsg] = useState<{ tone: "ok" | "danger"; text: string } | null>(null);
   const [fe, setFe] = useState<Record<string, string>>({});
   const [pending, start] = useTransition();
@@ -45,7 +45,7 @@ function Method({ initial, canWrite, isNew = false }: { initial: MethodRow; canW
   if (!open) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-a-border bg-a-surface p-4">
-        {isNew ? <span className="text-sm text-a-muted">Add another delivery method</span> : (
+        {isNew ? <span className="text-sm text-a-muted">Add your delivery method</span> : (
           <div className="min-w-0"><p className="font-medium">{m.name} <span className="ml-1 font-mono text-xs text-a-muted">{m.code}</span></p>
             <p className="text-sm text-a-muted">${m.charge}{m.freeAbove !== "" ? ` · free above $${m.freeAbove}` : ""}{m.minDays !== "" ? ` · ${m.minDays}–${m.maxDays === "" ? m.minDays : m.maxDays} days` : ""}</p></div>
         )}

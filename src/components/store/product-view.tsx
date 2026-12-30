@@ -8,7 +8,7 @@ import { discountPercent } from "@/lib/catalogue-types";
 import { useCart } from "./cart-context";
 import { WishlistButton } from "./wishlist-button";
 import { CheckIcon, ChevronLeft, ChevronRight, CloseIcon, ShieldIcon, TruckIcon } from "./icons";
-import { FREE_DELIVERY_ABOVE, categoryLabel } from "./site-config";
+import { categoryLabel } from "./site-config";
 import { ProductStage } from "./product-stage";
 import { formatMoney } from "@/lib/currency";
 
@@ -68,9 +68,7 @@ export function ProductView({ product: p, initialVariantId }: { product: Product
     ["Brand", "Canup"],
     ["Category", p.categoryName ? categoryLabel(p.categoryName) : "—"],
     ...(variant ? [["Size / Volume", variant.label] as [string, string]] : []),
-    ["Country of Origin", "India"],
   ];
-  const hasNotes = p.notes.top.length > 0 || p.notes.middle.length > 0 || p.notes.base.length > 0;
 
   return (
     <>
@@ -116,7 +114,6 @@ export function ProductView({ product: p, initialVariantId }: { product: Product
             <div className="min-w-0">
               {p.categoryName && <p className="text-[13px] tracking-wider text-muted uppercase">{categoryLabel(p.categoryName)}</p>}
               <h1 className="mt-1 font-heading text-[32px] leading-[1.05] font-bold text-heading md:text-[40px]">{p.name}</h1>
-              {p.inspiredByName && <p className="mt-1.5 text-[15px] text-body">Inspired by {p.inspiredByName}</p>}
             </div>
             <WishlistButton productId={p.id} variantId={variant?.id ?? null} />
           </div>
@@ -179,7 +176,7 @@ export function ProductView({ product: p, initialVariantId }: { product: Product
           </div>
 
           <ul className="mt-6 grid gap-3 bg-surface p-5 text-[14px] text-body sm:grid-cols-2">
-            <li className="flex items-center gap-3"><TruckIcon className="h-6 w-6 shrink-0 text-navy" />Free delivery on orders over {FREE_DELIVERY_ABOVE}</li>
+            <li className="flex items-center gap-3"><TruckIcon className="h-6 w-6 shrink-0 text-navy" />Worldwide delivery, charge shown at checkout</li>
             <li className="flex items-center gap-3"><ShieldIcon className="h-6 w-6 shrink-0 text-navy" />Secure checkout</li>
           </ul>
 
@@ -187,15 +184,6 @@ export function ProductView({ product: p, initialVariantId }: { product: Product
             {p.description && (
               <Section title="Description" open>
                 <p className="text-[15px] leading-7 whitespace-pre-line text-body">{p.description}</p>
-              </Section>
-            )}
-            {hasNotes && (
-              <Section title="Product notes" open={!p.description}>
-                <dl className="grid grid-cols-[6rem_1fr] gap-y-2 text-[15px] text-body">
-                  {(["top", "middle", "base"] as const).filter((k) => p.notes[k].length).map((k) => (
-                    <div key={k} className="contents"><dt className="font-semibold text-ink capitalize">{k}</dt><dd>{p.notes[k].join(", ")}</dd></div>
-                  ))}
-                </dl>
               </Section>
             )}
             <Section title="About this product">

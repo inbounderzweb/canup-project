@@ -6,6 +6,7 @@ import { deleteOffer, saveOffer, setOfferStatus, type OfferResult } from "@/app/
 import { bxgyPrice, offerLabel, type PricingBasis } from "@/lib/bxgy";
 import { Card, Field, Notice, button, inputCls } from "./ui";
 import { formatMoney } from "@/lib/currency";
+import { STORE_TZ_LABEL } from "@/lib/time";
 
 export type CatalogueProduct = { id: string; name: string; variants: { id: string; label: string; sku: string; sale: number; mrp: number }[] };
 export type RuleInput = { productId: string; variantId: string; buy: number; free: number };
@@ -81,8 +82,8 @@ export function OfferForm({ catalogue, initial }: { catalogue: CatalogueProduct[
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Offer name" htmlFor="o-name"><input id="o-name" className={inputCls} value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Winter bundle" /></Field>
           <Field label="Description (internal)" htmlFor="o-desc"><input id="o-desc" className={inputCls} value={f.description} onChange={(e) => set("description", e.target.value)} /></Field>
-          <Field label="Starts (IST)" hint="Empty = starts immediately" htmlFor="o-start"><input id="o-start" type="datetime-local" className={inputCls} value={f.startsAt} onChange={(e) => set("startsAt", e.target.value)} /></Field>
-          <Field label="Expires (IST)" hint="Empty = no expiry" htmlFor="o-end"><input id="o-end" type="datetime-local" className={inputCls} value={f.endsAt} onChange={(e) => set("endsAt", e.target.value)} /></Field>
+          <Field label={`Starts (${STORE_TZ_LABEL})`} hint="Empty = starts immediately" htmlFor="o-start"><input id="o-start" type="datetime-local" className={inputCls} value={f.startsAt} onChange={(e) => set("startsAt", e.target.value)} /></Field>
+          <Field label={`Expires (${STORE_TZ_LABEL})`} hint="Empty = no expiry" htmlFor="o-end"><input id="o-end" type="datetime-local" className={inputCls} value={f.endsAt} onChange={(e) => set("endsAt", e.target.value)} /></Field>
           <Field label="Max uses per customer" hint="Orders per signed-in customer. Empty = unlimited" htmlFor="o-pc"><input id="o-pc" inputMode="numeric" className={inputCls} value={f.usageLimitPerCustomer} onChange={(e) => set("usageLimitPerCustomer", e.target.value.replace(/\D/g, ""))} /></Field>
           <Field label="Max total redemptions" hint="Orders across all customers. Empty = unlimited" htmlFor="o-tot"><input id="o-tot" inputMode="numeric" className={inputCls} value={f.usageLimitTotal} onChange={(e) => set("usageLimitTotal", e.target.value.replace(/\D/g, ""))} /></Field>
           <Field label="Minimum purchase quantity" hint="Units of the variant needed before the offer applies" htmlFor="o-min"><input id="o-min" inputMode="numeric" className={inputCls} value={f.minQuantity} onChange={(e) => set("minQuantity", e.target.value.replace(/\D/g, ""))} /></Field>

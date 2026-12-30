@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { buildAuthRequest, googleConfigured } from "@/server/auth/google";
-import { safeNext } from "@/lib/phone";
+import { safeNext } from "@/lib/safe-next";
 import { rateLimit } from "@/server/auth/rate-limit";
 import { clientMeta } from "@/server/auth/request";
 
 export const runtime = "nodejs";
-const OAUTH_COOKIE = "__Host-ikx_oauth";
+const OAUTH_COOKIE = "__Host-canup_oauth";
 
 export async function GET(req: Request) {
   const base = new URL(req.url).origin;

@@ -1,7 +1,7 @@
 import "server-only";
 import type { OrderEvent } from "./order-notify";
-import { carrierLabel } from "../../lib/shipment-tracking";
 import { formatMoneyExact } from "@/lib/currency";
+import { fmtDate } from "@/lib/format";
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const safeUrl = (u?: string) => (u && /^https?:\/\//i.test(u) ? u : undefined);
@@ -10,19 +10,19 @@ const safeUrl = (u?: string) => (u && /^https?:\/\//i.test(u) ? u : undefined);
 export const COPY: Record<OrderEvent, { subject: string; headline: string; body: string }> = {
   CONFIRMED: { subject: "Order confirmed", headline: "Thank you, your order is confirmed", body: "We've received your payment and your order is confirmed. Your invoice is attached." },
   PROCESSING: { subject: "Order is being processed", headline: "We're preparing your order", body: "Your order is being processed and will be packed shortly." },
-  PACKED: { subject: "Order packed", headline: "Your order is packed", body: "Your order has been carefully packed and is ready to be handed to the courier." },
-  SHIPPED: { subject: "Order shipped", headline: "Your order is on its way", body: "Your order has been shipped. You can follow it with the courier details below." },
-  OUT_FOR_DELIVERY: { subject: "Out for delivery", headline: "Your order is out for delivery", body: "Your order will reach you today. Please keep your phone handy for the courier." },
+  PACKED: { subject: "Order packed", headline: "Your order is packed", body: "Your order has been carefully packed and is ready to be sent." },
+  SHIPPED: { subject: "Order shipped", headline: "Your order is on its way", body: "Your order has been shipped. You can follow it on your order page." },
+  OUT_FOR_DELIVERY: { subject: "Out for delivery", headline: "Your order is out for delivery", body: "Your order will reach you today. Please keep your phone handy." },
   DELIVERED: { subject: "Order delivered", headline: "Your order has been delivered", body: "We hope your order meets your needs. Your invoice is attached for your records." },
-  DELIVERY_FAILED: { subject: "Delivery unsuccessful", headline: "We couldn't deliver your order", body: "The courier could not complete the delivery. We'll contact you shortly to arrange another attempt." },
-  CANCELLED: { subject: "Order cancelled", headline: "Your order has been cancelled", body: "Your order has been cancelled. If you paid online, the amount will be refunded to your original payment method." },
-  REFUNDED: { subject: "Refund processed", headline: "Your refund is on its way", body: "A refund for your order has been initiated to your original payment method. Banks usually take 5 to 7 working days to show it." },
+  DELIVERY_FAILED: { subject: "Delivery unsuccessful", headline: "We couldn't deliver your order", body: "We could not complete the delivery. We'll contact you shortly to arrange another attempt." },
+  CANCELLED: { subject: "Order cancelled", headline: "Your order has been cancelled", body: "Your order has been cancelled. If you have already paid, we will return your money." },
+  REFUNDED: { subject: "Refund processed", headline: "Your refund has been made", body: "We have returned the money for this order. A bank transfer can take a few working days to arrive." },
   RETURN_REQUESTED: { subject: "Return request received", headline: "We received your return request", body: "Our team will review your return request and get back to you soon." },
   RETURNED: { subject: "Return received", headline: "Your return has been received", body: "We've received your returned items. Any refund due will be processed shortly." },
 };
 
 export type EmailOrder = {
-  orderNumber: string; placedAt: Date; grandTotal: number; paymentStatus: string; cancelReason?: string;
+  orderNumber: string; placedAt: Date; grandTotal: number; paymentStatus: string; paymentMethod?: string; cancelReason?: string;
   contact: { name: string }; items: { productName: string; variantLabel: string; quantity: number; freeQuantity?: number }[];
   shipments: { carrier?: string; trackingNumber?: string; trackingUrl?: string; estimatedDeliveryDate?: Date }[];
 };
@@ -32,14 +32,16 @@ const label = (s: string) => s.toLowerCase().replace(/_/g, " ").replace(/^./, (c
 export function renderOrderEmail(o: EmailOrder, event: OrderEvent, note?: string) {
   const site = (process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/$/, "");
   const link = site ? `${site}/account/orders/${o.orderNumber}` : undefined;
-  const c = COPY[event]; const sh = o.shipments[0];
-  const supportMail = (process.env.SUPPORT_EMAIL?.trim() || "ikonixperfumer@gmail.com"), supportPhone = process.env.SUPPORT_PHONE?.trim();
-  const date = new Date(o.placedAt).toLocaleDateString("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
+  const due = o.paymentMethod === "COD" && o.paymentStatus === "PENDING";
+  const c = event === "CONFIRMED" && due ? { ...COPY.CONFIRMED, body: `Your order is confirmed. Please pay ${formatMoneyExact(o.grandTotal)} in cash when it arrives. Your invoice is attached.` } : COPY[event];
+  const sh = o.shipments[0];
+  const supportMail = process.env.SUPPORT_EMAIL?.trim() || process.env.EMAIL_REPLY_TO?.trim(), supportPhone = process.env.SUPPORT_PHONE?.trim();
+  const date = fmtDate(o.placedAt);
   const track = safeUrl(sh?.trackingUrl);
   const rows: [string, string][] = [
     ["Order ID", o.orderNumber], ["Order date", date], ["Status", label(event === "CONFIRMED" ? "CONFIRMED" : event)],
-    ["Order total", formatMoneyExact(o.grandTotal)], ["Payment", label(o.paymentStatus)],
-    ...(["SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED", "DELIVERY_FAILED"].includes(event) && sh?.carrier ? ([["Courier", carrierLabel(sh.carrier)], ...(sh.trackingNumber ? [["Tracking number", sh.trackingNumber]] : []), ...(sh.estimatedDeliveryDate && event === "SHIPPED" ? [["Estimated delivery", new Date(sh.estimatedDeliveryDate).toLocaleDateString("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" })]] : [])] as [string, string][]) : []),
+    ["Order total", formatMoneyExact(o.grandTotal)], ["Payment", due ? "Cash on delivery" : o.paymentMethod === "COD" && o.paymentStatus === "CANCELLED" ? "Nothing to pay" : label(o.paymentStatus)],
+    ...(["SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED", "DELIVERY_FAILED"].includes(event) && sh?.carrier ? ([["Delivered by", sh.carrier], ...(sh.trackingNumber ? [["Tracking number", sh.trackingNumber]] : []), ...(sh.estimatedDeliveryDate && event === "SHIPPED" ? [["Estimated delivery", fmtDate(sh.estimatedDeliveryDate)]] : [])] as [string, string][]) : []),
     ...(event === "CANCELLED" && o.cancelReason ? ([["Reason", o.cancelReason]] as [string, string][]) : []),
   ];
   const items = o.items.slice(0, 8).map((i) => `${i.productName} (${i.variantLabel}) × ${i.quantity}${i.freeQuantity ? ` + ${i.freeQuantity} free` : ""}`);

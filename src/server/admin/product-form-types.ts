@@ -8,7 +8,7 @@ export type VariantForm = {
   isActive: boolean; tracked: boolean; onHand: number; availability: "IN_STOCK" | "OUT_OF_STOCK"; reserved: number; lowStockThreshold: number; allowBackorder: boolean;
 };
 export type B2BForm = {
-  unit: "PIECE" | "BOX" | "CARTON" | "BUNDLE"; moq: number; gstRate?: number; priceIncludesGst: boolean; sampleAvailable: boolean; customQuoteRequired: boolean;
+  unit: "PIECE" | "BOX" | "CARTON" | "BUNDLE"; moq: number; taxRate?: number; priceIncludesTax: boolean; sampleAvailable: boolean; customQuoteRequired: boolean;
   packaging: { unitsPerBox?: number; boxesPerCarton?: number; cartonLengthMm?: number; cartonWidthMm?: number; cartonHeightMm?: number; cartonGrossWeightKg?: number; type: string; leadTimeDays?: number; dispatchLocation: string; deliveryAvailability: string; customPackaging: boolean };
   customization: { printing: boolean; logo: boolean; colour: boolean; size: boolean; design: boolean; printMethod: string; moq?: number; charges?: number };
   order: { bulkEnabled: boolean; maxQty?: number; increment: number; negotiation: boolean; rfq: boolean; expectedDelivery: string; enquiryEnabled: boolean };
@@ -21,12 +21,12 @@ export type ProductFormData = {
   variants: VariantForm[];
   images: { id: string; url: string; alt: string; width: number; height: number }[];
   reviewIssues: string[];
-  /** True for products created before the can catalogue (legacy products): shown with a notice, saved without touching their old fields. */
-  legacy: boolean;
+  /** True for products created before the can catalogue (no can type yet): shown with a notice, saved without touching their old fields. */
+  unconverted: boolean;
 };
 
 export const blankB2B = (): B2BForm => ({
-  unit: "PIECE", moq: 1, priceIncludesGst: true, sampleAvailable: false, customQuoteRequired: false,
+  unit: "PIECE", moq: 1, priceIncludesTax: true, sampleAvailable: false, customQuoteRequired: false,
   packaging: { type: "", dispatchLocation: "", deliveryAvailability: "", customPackaging: false },
   customization: { printing: false, logo: false, colour: false, size: false, design: false, printMethod: "" },
   order: { bulkEnabled: true, increment: 1, negotiation: false, rfq: false, expectedDelivery: "", enquiryEnabled: true },

@@ -6,15 +6,16 @@ import { db } from "@/server/db";
 import { Product, Promotion } from "@/server/models";
 import { ForbiddenError, requireAdmin } from "@/server/auth/guard";
 import { audit } from "@/server/admin/audit";
+import { fromStoreTime } from "@/lib/time";
 
 export type OfferResult = { ok: true; id?: string; message?: string } | { ok: false; error: string };
 const oid = z.string().regex(/^[a-f0-9]{24}$/);
 const optInt = z.preprocess((v) => (v === "" || v == null ? undefined : Number(v)), z.number().int().min(1).max(10_000_000).optional());
-const istDate = (s: string | undefined) => (s ? new Date(`${s}:00+05:30`) : undefined); // admin enters IST
+const localDate = (s: string | undefined) => (s ? fromStoreTime(s) : undefined); // staff enter the store's own time
 
 const input = z.object({
   id: oid.optional(),
-  name: z.string().trim().min(2).max(120),
+  name: z.string().trim().min(2, "Enter a name").max(120),
   description: z.string().trim().max(500).optional(),
   status: z.enum(["ACTIVE", "INACTIVE"]),
   startsAt: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/).optional().or(z.literal("")),
@@ -39,7 +40,7 @@ export async function saveOffer(raw: unknown): Promise<OfferResult> {
     const p = input.safeParse(raw);
     if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? "Check the offer details." };
     const d = p.data;
-    const startsAt = istDate(d.startsAt), endsAt = istDate(d.endsAt);
+    const startsAt = localDate(d.startsAt), endsAt = localDate(d.endsAt);
     if (startsAt && endsAt && startsAt >= endsAt) return { ok: false, error: "The end date must be after the start date." };
     if (new Set(d.rules.map((r) => r.variantId)).size !== d.rules.length) return { ok: false, error: "A variant can only appear once in an offer." };
     await db();
@@ -51,7 +52,7 @@ export async function saveOffer(raw: unknown): Promise<OfferResult> {
     const doc = {
       name: d.name, description: d.description || undefined, trigger: "AUTOMATIC", type: "BUY_X_GET_Y", scope: "TARGETS",
       targets: d.rules.map((r) => ({ kind: "VARIANT", refId: r.variantId })), variantRules: d.rules,
-      buyQuantity: d.rules[0].buy, getQuantity: d.rules[0].free, getDiscountBps: 10000, // legacy generic fields; the per-variant rules are authoritative
+      buyQuantity: d.rules[0].buy, getQuantity: d.rules[0].free, getDiscountBps: 10000, // generic fields; the per-variant rules are authoritative
       pricingBasis: d.pricingBasis, poolMode: d.poolMode, poolAcrossProducts: d.poolMode === "SAME_SIZE", stackable: d.stackable, priority: d.priority, status: d.status,
       minQuantity: d.minQuantity ?? undefined, usageLimitTotal: d.usageLimitTotal ?? undefined, usageLimitPerCustomer: d.usageLimitPerCustomer ?? undefined,
       startsAt, endsAt,

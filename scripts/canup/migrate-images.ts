@@ -58,7 +58,7 @@ async function main() {
           try {
             await MediaAsset.create({
               publicId: res.public_id, url: res.secure_url, format: res.format, width: res.width, height: res.height, bytes: res.bytes,
-              sha256: sha, folder: "products", filename: `${p.slug}-${base}.${res.format}`, alt: i.alt || p.name, legacySource: i.url,
+              sha256: sha, folder: "products", filename: `${p.slug}-${base}.${res.format}`, alt: i.alt || p.name,
             });
           } catch (e) { if ((e as { code?: number }).code !== 11000) throw e; }
           asset = { url: res.secure_url, publicId: res.public_id };

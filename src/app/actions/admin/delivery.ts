@@ -8,16 +8,18 @@ import { ForbiddenError, requireAdmin } from "@/server/auth/guard";
 import { audit } from "@/server/admin/audit";
 import { Setting } from "@/server/models";
 import { AREA_KEY } from "@/server/commerce/delivery-area";
-import { AREA_MODES, parsePincodes, validStates } from "@/lib/delivery-area";
+import { COUNTRIES, isCountry } from "@/lib/countries";
+import { AREA_MODES, parsePostalCodes, validCountries } from "@/lib/delivery-area";
 
 const dollars = z.coerce.number().min(0).max(1_000_000).refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, "At most 2 decimals");
 const methodInput = z.object({
   id: z.string().regex(/^[a-f0-9]{24}$/).optional(),
   code: z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{2,30}$/, "2–30 letters, digits, - or _"),
-  name: z.string().trim().min(2).max(80),
+  name: z.string().trim().min(2, "Enter a name").max(80),
   description: z.string().trim().max(300).default(""),
   charge: dollars,
-  freeAboveSubtotal: z.union([dollars, z.literal("").transform(() => undefined), z.null().transform(() => undefined)]).optional(),
+  // Empty must be tested before the number: coercion reads "" as 0, which would make delivery free for everyone.
+  freeAboveSubtotal: z.union([z.literal("").transform(() => undefined), z.null().transform(() => undefined), dollars]).optional(),
   minDays: z.coerce.number().int().min(0).max(90).optional(),
   maxDays: z.coerce.number().int().min(0).max(90).optional(),
   status: z.enum(["ACTIVE", "INACTIVE"]),
@@ -83,7 +85,7 @@ export async function deleteShippingMethod(id: string): Promise<DeliveryResult> 
   }
 }
 
-const areaInput = z.object({ mode: z.enum(AREA_MODES), states: z.array(z.string()).max(40), pincodes: z.string().max(20000), message: z.string().trim().max(200) });
+const areaInput = z.object({ mode: z.enum(AREA_MODES), countries: z.array(z.string()).max(300), postalCountry: z.string().max(2), postalCodes: z.string().max(20000), message: z.string().trim().max(200) });
 
 export async function saveDeliveryArea(raw: unknown): Promise<DeliveryResult> {
   try {
@@ -91,13 +93,14 @@ export async function saveDeliveryArea(raw: unknown): Promise<DeliveryResult> {
     const p = areaInput.safeParse(raw);
     if (!p.success) return { ok: false, error: "Invalid delivery area." };
     const v = p.data;
-    const value = { mode: v.mode, states: validStates(v.states), pincodes: parsePincodes(v.pincodes), message: v.message };
-    if ((v.mode === "STATES") && value.states.length === 0) return { ok: false, error: "Choose at least one state." };
-    if (v.mode === "PINCODES" && value.pincodes.length === 0) return { ok: false, error: "Enter at least one PIN code (3 to 6 digits)." };
-    if (v.mode === "EXCLUDE_STATES" && value.states.length >= 36) return { ok: false, error: "That would exclude every state." };
+    const value = { mode: v.mode, countries: validCountries(v.countries), postalCountry: isCountry(v.postalCountry) ? v.postalCountry : "", postalCodes: parsePostalCodes(v.postalCodes), message: v.message };
+    if (v.mode === "COUNTRIES" && value.countries.length === 0) return { ok: false, error: "Choose at least one country." };
+    if (v.mode === "POSTAL" && !value.postalCountry) return { ok: false, error: "Choose the country these postal codes belong to." };
+    if (v.mode === "POSTAL" && value.postalCodes.length === 0) return { ok: false, error: "Enter at least one postal code." };
+    if (v.mode === "EXCLUDE" && value.countries.length >= COUNTRIES.length) return { ok: false, error: "That would exclude every country." };
     await db();
     await Setting.updateOne({ _id: AREA_KEY }, { $set: { value, updatedById: admin.id } }, { upsert: true });
-    await audit(admin, "delivery.area", "Setting", AREA_KEY, { after: { mode: value.mode, states: value.states.length, pincodes: value.pincodes.length } });
+    await audit(admin, "delivery.area", "Setting", AREA_KEY, { after: { mode: value.mode, countries: value.countries.length, postalCountry: value.postalCountry, postalCodes: value.postalCodes.length } });
     revalidatePath("/admin/delivery");
     revalidatePath("/checkout");
     return { ok: true };

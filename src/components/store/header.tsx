@@ -121,10 +121,10 @@ export function Header() {
       <MobileDrawer open={drawerOpen} onClose={closeDrawer} isActive={isActive} />
       <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
-      <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" aria-label="Chat with us on WhatsApp"
+      {WHATSAPP_URL && <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" aria-label="Chat with us on WhatsApp"
         className="wa-float float-soft fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 grid h-12 w-12 place-items-center rounded-full bg-[#25D366] text-snow shadow-lg transition-transform hover:scale-105 md:right-6 md:bottom-6 md:h-14 md:w-14">
         <WhatsAppIcon className="h-6 w-6 md:h-7 md:w-7" />
-      </a>
+      </a>}
     </>
   );
 }
@@ -172,9 +172,9 @@ function MobileDrawer({ open, onClose, isActive }: { open: boolean; onClose: () 
           <Link href="/account" onClick={onClose} className={row}>My account<UserIcon className="h-5 w-5" /></Link>
           <Link href="/account/wishlist" onClick={onClose} className={row}>Wishlist<HeartIcon className="h-5 w-5" /></Link>
         </nav>
-        <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="btn btn-accent m-5">
+        {WHATSAPP_URL ? <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="btn btn-accent m-5">
           <WhatsAppIcon className="h-5 w-5" />Chat on WhatsApp
-        </a>
+        </a> : <Link href="/contact" onClick={onClose} className="btn btn-accent m-5">Contact us</Link>}
       </aside>
     </div>
   );

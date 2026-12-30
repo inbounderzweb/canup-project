@@ -1,5 +1,5 @@
 // Shared (client + server) configuration for Canup's B2B can catalogue. No server-only imports.
-// Money here is integer paise, matching the rest of the catalogue.
+// Money here is integer cents, matching the rest of the catalogue.
 
 export const CAN_TYPES = [
   { value: "ALUMINIUM", label: "Aluminium Can" },
@@ -16,8 +16,6 @@ export const CAN_TYPE_VALUES = CAN_TYPES.map((c) => c.value) as [CanType, ...Can
 
 export const UNITS = ["PIECE", "BOX", "CARTON", "BUNDLE"] as const;
 export const UNIT_LABEL: Record<(typeof UNITS)[number], string> = { PIECE: "Piece", BOX: "Box", CARTON: "Carton", BUNDLE: "Bundle" };
-
-export const GST_RATES = [0, 5, 12, 18, 28] as const;
 
 /** Spec fields. `enum` fields render as selects, `number` as numeric inputs. Nothing is mandatory. */
 export type SpecKey =

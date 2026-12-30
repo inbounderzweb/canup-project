@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { FacebookIcon, InstagramIcon, PinIcon, WhatsAppIcon } from "./icons";
+import { FacebookIcon, InstagramIcon, WhatsAppIcon } from "./icons";
 import { Logo } from "./logo";
-import { CONSUMABLE_LINKS, FREE_DELIVERY_ABOVE, SOCIAL, STORES, mapUrl } from "./site-config";
+import { enquiryHref } from "@/lib/enquiry";
+import { CONSUMABLE_LINKS, CONTACT_EMAIL, SOCIAL } from "./site-config";
 
 const SOCIAL_ICON = { instagram: InstagramIcon, facebook: FacebookIcon, whatsapp: WhatsAppIcon } as const;
 const heading = "mb-5 font-heading text-[18px] font-bold text-heading";
@@ -17,7 +18,7 @@ export function Footer() {
           <p className="mt-5 max-w-[300px] text-[15px] leading-7">
             Quality cans supplied in bulk to vendors, distributors and manufacturers, with transparent wholesale pricing.
           </p>
-          <ul className="mt-6 flex gap-3">
+          {SOCIAL.length > 0 && <ul className="mt-6 flex gap-3">
             {SOCIAL.map((s) => {
               const Icon = SOCIAL_ICON[s.icon];
               return (
@@ -29,7 +30,7 @@ export function Footer() {
                 </li>
               );
             })}
-          </ul>
+          </ul>}
         </div>
 
         <div>
@@ -54,15 +55,11 @@ export function Footer() {
         </div>
 
         <div className="col-span-2 lg:col-span-1">
-          <h2 className={heading}>Visit our stores</h2>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-            {STORES.map((s) => (
-              <li key={s.name}>
-                <a href={mapUrl(s.q)} target="_blank" rel="noopener noreferrer" className={`${link} inline-flex items-center gap-2`}>
-                  <PinIcon className="h-4 w-4 shrink-0 text-accent" />{s.name}, Bengaluru
-                </a>
-              </li>
-            ))}
+          <h2 className={heading}>Get in touch</h2>
+          <ul className="space-y-3">
+            <li><Link href="/contact" className={link}>Send us a message</Link></li>
+            <li><Link href={enquiryHref("bulk")} className={link}>Ask for a bulk quotation</Link></li>
+            {CONTACT_EMAIL && <li><a href={`mailto:${CONTACT_EMAIL}`} className={link}>{CONTACT_EMAIL}</a></li>}
           </ul>
         </div>
       </div>
@@ -71,7 +68,7 @@ export function Footer() {
         {/* Extra bottom padding keeps the copyright clear of the floating WhatsApp button on phones. */}
         <div className="container-page flex flex-col items-center justify-between gap-2 py-5 pb-20 text-center text-[13px] md:flex-row md:pb-5 md:text-left md:text-sm">
           <p>© {new Date().getFullYear()} Canup. All rights reserved.</p>
-          <p>Secure payments · Free delivery over {FREE_DELIVERY_ABOVE}</p>
+          <p>Cash on delivery · Prices in US dollars</p>
         </div>
       </div>
     </footer>

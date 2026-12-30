@@ -7,6 +7,7 @@ export const metadata: Metadata = { title: "Reports" };
 
 const REPORTS = [
   { href: "/admin/reports/sales", perm: "orders.read" as const, title: "Sales report", body: "Revenue, orders, units, average order value, discounts and tax for any period. Filter by status, payment, state, coupon, product, customer type and order value. Export to CSV." },
+  { href: "/admin/insights", perm: "customers.read" as const, title: "Customer insights", body: "Who buys the most: products bought, money spent, favourite products, repeat buyers and customers who stopped ordering. Updates by itself." },
   { href: "/admin/campaigns", perm: "marketing.read" as const, title: "Campaign leads", body: "Visitors from Meta, Google and other campaigns (UTM links): which campaigns bring visitors, leads, orders and revenue, and who each lead is. Export to CSV." },
 ];
 

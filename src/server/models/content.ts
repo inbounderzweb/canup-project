@@ -47,7 +47,7 @@ const homepageSectionSchema = new Schema(
   {
     type: {
       type: String,
-      enum: ["HERO_BANNERS", "PRODUCT_CAROUSEL", "CATEGORY_TILES", "BRAND_STRIP", "PROMO_BANNERS", "CUSTOM_FRAGRANCE", "USP", "TESTIMONIALS", "INSTAGRAM"],
+      enum: ["HERO_BANNERS", "PRODUCT_CAROUSEL", "CATEGORY_TILES", "BRAND_STRIP", "PROMO_BANNERS", "CUSTOM_ORDER", "USP", "TESTIMONIALS", "INSTAGRAM"],
       required: true,
     },
     title: String,
@@ -142,7 +142,6 @@ const mediaSchema = new Schema(
     alt: { type: String, trim: true, maxlength: 300 },
     tags: { type: [String], default: [] },
     uploadedById: { type: ObjectId, ref: "User", default: null },
-    legacySource: String, // e.g. original /canup/products/... path for migrated images
   },
   { timestamps: true },
 );

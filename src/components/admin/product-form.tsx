@@ -8,7 +8,7 @@ import { ProductVideoField } from "./product-video-field";
 import { ChipInput, ImageManager, NumInput, Preview, Section, TierEditor, YesNo, type Img } from "./product-form-parts";
 import { blankVariant, type ProductFormData, type SpecValue, type VariantForm } from "@/server/admin/product-form-types";
 import {
-  CAN_TYPES, GST_RATES, PACKAGING_LABEL, PACKAGING_TYPES, PRINT_LABEL, PRINT_METHODS, SPEC_DEFS, STOCK_STATUS, UNITS, UNIT_LABEL,
+  CAN_TYPES, PACKAGING_LABEL, PACKAGING_TYPES, PRINT_LABEL, PRINT_METHODS, SPEC_DEFS, STOCK_STATUS, UNITS, UNIT_LABEL,
   tierProblems, visibleSpecs, type CanType, type SpecDef, type SpecKey, type Tier,
 } from "@/server/catalogue/can-config";
 import { Busy } from "@/components/loading/brand-loader";
@@ -136,10 +136,10 @@ export function ProductForm({ initial, categories, readOnly = false, canWriteMed
   // Extra requirements that only apply when publishing (drafts can be incomplete).
   const publishGaps = useMemo(() => {
     const e: Record<string, string> = {};
-    if (!f.canType && !(f.legacy && !isNew)) e.canType = "Choose a can type to publish";
+    if (!f.canType && !(f.unconverted && !isNew)) e.canType = "Choose a can type to publish";
     if (!f.variants.some((v) => v.isActive)) e.variants = "Publishing needs at least one active variant";
     return e;
-  }, [f.canType, f.variants, f.legacy, isNew]);
+  }, [f.canType, f.variants, f.unconverted, isNew]);
   const err = (path: string) => fieldErr[path] ?? local[path];
   const [showLocal, setShowLocal] = useState(false);
   const [wantPublish, setWantPublish] = useState(false);
@@ -156,7 +156,7 @@ export function ProductForm({ initial, categories, readOnly = false, canWriteMed
   const issues = useMemo(() => Object.entries({ ...(showLocal ? local : {}), ...(wantPublish ? publishGaps : {}), ...fieldErr }).map(([path, message]) => ({ path, label: labelOf(path), message })), [local, fieldErr, showLocal, wantPublish, publishGaps]);
 
   function payload(status: ProductFormData["status"]) {
-    const useB2b = !(f.legacy && !f.canType);
+    const useB2b = !(f.unconverted && !f.canType);
     return {
       id: f.id, name: f.name, slug: f.slug, subtitle: f.subtitle, status, productCode: f.productCode, canType: f.canType, brandName: f.brandName,
       categoryIds: f.categoryIds, description: f.description, shortDescription: f.shortDescription, videoUrl: f.videoUrl, specs: f.specs, customFields: f.customFields.filter((c) => c.label.trim()), tags: f.tags, applications: f.applications, seo: f.seo,
@@ -208,7 +208,7 @@ export function ProductForm({ initial, categories, readOnly = false, canWriteMed
   const checklist = [
     { label: "Product name", ok: f.name.trim().length >= 2, required: true },
     { label: "URL slug", ok: !local.slug, required: true },
-    { label: "Can type", ok: !!f.canType || (f.legacy && !isNew), required: true },
+    { label: "Can type", ok: !!f.canType || (f.unconverted && !isNew), required: true },
     { label: "At least one active variant", ok: av.length > 0, required: true },
     { label: "SKU on every variant", ok: f.variants.every((v) => v.sku.trim().length >= 3), required: true },
     { label: "Wholesale price (or “custom quote required”)", ok: f.b2b.customQuoteRequired || av.every((v) => v.salePrice > 0), required: true },
@@ -219,7 +219,7 @@ export function ProductForm({ initial, categories, readOnly = false, canWriteMed
     { label: "Category", ok: f.categoryIds.length > 0, required: false },
     { label: "Short description", ok: !!f.shortDescription.trim(), required: false },
     { label: "Technical specifications", ok: Object.keys(f.specs).length > 0 || f.variants.some((v) => Object.keys(v.attributes).length > 0), required: false },
-    { label: "GST rate", ok: f.b2b.gstRate != null, required: false },
+    { label: "Tax rate", ok: f.b2b.taxRate != null, required: false },
     { label: "SEO title & description", ok: !!f.seo.title && !!f.seo.description, required: false },
   ];
   const cartonUnits = (f.b2b.packaging.unitsPerBox ?? 0) * (f.b2b.packaging.boxesPerCarton ?? 0);
@@ -238,8 +238,8 @@ export function ProductForm({ initial, categories, readOnly = false, canWriteMed
           )}
         </Notice>
       )}
-      {f.reviewIssues.length > 0 && <Notice tone="warn">Needs review from the legacy import: {f.reviewIssues.join("; ")}</Notice>}
-      {f.legacy && !isNew && <Notice tone="neutral">This product predates the can catalogue. Choose a can type to convert it to a wholesale product; until then its original details are left untouched.</Notice>}
+      {f.reviewIssues.length > 0 && <Notice tone="warn">Needs review: {f.reviewIssues.join("; ")}</Notice>}
+      {f.unconverted && !isNew && <Notice tone="neutral">This product predates the can catalogue. Choose a can type to convert it to a wholesale product; until then its original details are left untouched.</Notice>}
 
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
@@ -354,15 +354,15 @@ export function ProductForm({ initial, categories, readOnly = false, canWriteMed
           </Section>
 
           {/* 4 ── Pricing & bulk */}
-          <Section id="pricing" title="Pricing & bulk orders" description="Unit, MOQ, wholesale price, quantity tiers and GST" errors={counts.pricing}>
+          <Section id="pricing" title="Pricing & bulk orders" description="Unit, MOQ, wholesale price, quantity tiers and tax" errors={counts.pricing}>
             <div className="space-y-5">
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field label="Unit of measurement" htmlFor="unit"><select id="unit" value={f.b2b.unit} disabled={dis} className={inputCls} onChange={(e) => setB2b("unit", e.target.value as typeof f.b2b.unit)}>{UNITS.map((u) => <option key={u} value={u}>{UNIT_LABEL[u]}</option>)}</select></Field>
                 <Field label="Minimum order quantity (MOQ)" htmlFor="moq" error={visibleErr("b2b.moq")}><NumInput id="moq" min={1} value={f.b2b.moq} disabled={dis} onChange={(v) => setB2b("moq", v ?? 0)} /></Field>
-                <Field label="GST rate" htmlFor="gst"><select id="gst" value={f.b2b.gstRate ?? ""} disabled={dis} className={inputCls} onChange={(e) => setB2b("gstRate", e.target.value === "" ? undefined : Number(e.target.value))}><option value="">Not set</option>{GST_RATES.map((g) => <option key={g} value={g}>{g}%</option>)}</select></Field>
+                <Field label="Tax rate (%)" htmlFor="tax" hint="Optional"><NumInput id="tax" min={0} value={f.b2b.taxRate} disabled={dis} onChange={(v) => setB2b("taxRate", v)} /></Field>
               </div>
               <div className="grid gap-3 sm:grid-cols-3">
-                <YesNo label="Price includes GST" value={f.b2b.priceIncludesGst} disabled={dis} onChange={(v) => setB2b("priceIncludesGst", v)} />
+                <YesNo label="Price includes tax" value={f.b2b.priceIncludesTax} disabled={dis} onChange={(v) => setB2b("priceIncludesTax", v)} />
                 <YesNo label="Sample available" value={f.b2b.sampleAvailable} disabled={dis} onChange={(v) => setB2b("sampleAvailable", v)} />
                 <YesNo label="Custom quote required" value={f.b2b.customQuoteRequired} disabled={dis} onChange={(v) => setB2b("customQuoteRequired", v)} hint="Hides the price; vendors request a quote" />
               </div>
@@ -395,7 +395,7 @@ export function ProductForm({ initial, categories, readOnly = false, canWriteMed
               <Field label="Packaging type" htmlFor="pkt"><select id="pkt" value={f.b2b.packaging.type} disabled={dis} className={inputCls} onChange={(e) => setPack({ type: e.target.value })}><option value="">Not specified</option>{PACKAGING_TYPES.map((p) => <option key={p} value={p}>{PACKAGING_LABEL[p]}</option>)}</select></Field>
               <Field label="Supply lead time (days)"><NumInput aria-label="Supply lead time in days" value={f.b2b.packaging.leadTimeDays} disabled={dis} onChange={(v) => setPack({ leadTimeDays: v })} /></Field>
               <Field label="Dispatch location" htmlFor="disp"><input id="disp" value={f.b2b.packaging.dispatchLocation} maxLength={120} disabled={dis} className={inputCls} onChange={(e) => setPack({ dispatchLocation: e.target.value })} /></Field>
-              <Field label="Delivery availability" htmlFor="deliv" hint="e.g. Pan-India, South India only"><input id="deliv" value={f.b2b.packaging.deliveryAvailability} maxLength={200} disabled={dis} className={inputCls} onChange={(e) => setPack({ deliveryAvailability: e.target.value })} /></Field>
+              <Field label="Delivery availability" htmlFor="deliv" hint="e.g. Worldwide, or Europe only"><input id="deliv" value={f.b2b.packaging.deliveryAvailability} maxLength={200} disabled={dis} className={inputCls} onChange={(e) => setPack({ deliveryAvailability: e.target.value })} /></Field>
               <div className="flex items-end"><YesNo label="Custom packaging available" value={f.b2b.packaging.customPackaging} disabled={dis} onChange={(v) => setPack({ customPackaging: v })} /></div>
             </div>
           </Section>

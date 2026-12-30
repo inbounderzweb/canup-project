@@ -7,6 +7,7 @@ import { changeOwnPassword, createStaff, resetStaffPassword, setCustomerStatus, 
 import { Badge, Card, Field, Notice, button, inputCls } from "./ui";
 import { ROLES, ROLE_KEYS } from "@/server/auth/permissions";
 import { Busy } from "@/components/loading/brand-loader";
+import { fmtDate } from "@/lib/format";
 
 function Result({ r }: { r: PeopleResult | null }) {
   if (!r) return null;
@@ -64,7 +65,7 @@ export function StaffManager({ staff }: { staff: StaffRow[] }) {
         {t.view.map((s) => (
           <Card key={s.id}>
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div><p className="font-medium">{s.name} {s.isOwner && <Badge tone="ok">owner · .env</Badge>} {s.isSelf && <Badge>you</Badge>}</p><p className="text-sm text-a-muted">{s.email}{s.lastLoginAt && ` · last sign-in ${new Date(s.lastLoginAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}`}</p></div>
+              <div><p className="font-medium">{s.name} {s.isOwner && <Badge tone="ok">owner · .env</Badge>} {s.isSelf && <Badge>you</Badge>}</p><p className="text-sm text-a-muted">{s.email}{s.lastLoginAt && ` · last sign-in ${fmtDate(s.lastLoginAt, true)}`}</p></div>
               <Badge tone={s.status === "ACTIVE" ? "ok" : "danger"}>{s.status.toLowerCase()}</Badge>
             </div>
             {!s.isOwner && (

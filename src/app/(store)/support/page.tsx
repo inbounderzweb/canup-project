@@ -14,13 +14,14 @@ export const metadata: Metadata = {
 
 type Channel = { title: string; text: string; href: string; cta: string; icon: ReactNode; external?: boolean; primary?: boolean };
 const CHANNELS: Channel[] = [
-  { title: "Chat on WhatsApp", text: "The quickest way to reach our team: send your machine model and a photo or short video of the issue.", href: WHATSAPP_URL, cta: "Start a chat", icon: <WhatsAppIcon className="h-6 w-6" />, external: true, primary: true },
+  WHATSAPP_URL ? { title: "Chat on WhatsApp", text: "The quickest way to reach our team: send your machine model and a photo or short video of the issue.", href: WHATSAPP_URL, cta: "Start a chat", icon: <WhatsAppIcon className="h-6 w-6" />, external: true, primary: true }
+    : { title: "Machine help", text: "Tell us your machine model and what is happening, and our team will guide you.", href: enquiryHref("general"), cta: "Ask our team", icon: <ChatIcon className="h-6 w-6" />, primary: true },
   { title: "Track an order", text: "See the status and delivery updates of your orders in your account.", href: "/account/orders", cta: "My orders", icon: <TruckIcon className="h-6 w-6" /> },
   { title: "General enquiry", text: "Machines, consumables, custom printing or bulk orders: tell us what you need.", href: "/contact", cta: "Send an enquiry", icon: <ChatIcon className="h-6 w-6" /> },
 ];
 
 const FAQS: { q: string; a: ReactNode }[] = [
-  { q: "I need help setting up or using my machine.", a: <>Message us on <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="link-underline text-[14px]">WhatsApp</a> with your machine model and a photo or short video, and we’ll guide you through it. Many machine pages also have a video showing the machine at work, under <b>See it in action</b>.</> },
+  { q: "I need help setting up or using my machine.", a: <><Link href="/contact" className="link-underline text-[14px]">Send us a message</Link> with your machine model and what is happening, and we’ll guide you through it. Many machine pages also have a video showing the machine at work, under <b>See it in action</b>.</> },
   { q: "Which cans, containers and leads work with my machine?", a: <>Each product page lists its sizes and specifications. If you’re not sure a consumable fits your machine, send us the machine model and the size you need and we’ll confirm before you order. Browse <Link href="/shop?cat=consumables" className="link-underline text-[14px]">all consumables</Link>.</> },
   { q: "How do I track my order?", a: <>Sign in and open <Link href="/account/orders" className="link-underline text-[14px]">My orders</Link> to see each order’s status and delivery updates.</> },
   { q: "Can I order in bulk or get a custom quotation?", a: <>Yes. Send a <Link href={enquiryHref("bulk")} className="link-underline text-[14px]">bulk order enquiry</Link> with the products, quantities and any custom printing or sizes, and our team will send options and prices.</> },
@@ -105,7 +106,7 @@ export default function SupportPage() {
             <h2 className="font-heading text-[24px] leading-tight font-bold md:text-[30px]">Still need help?</h2>
             <p className="mt-2 text-[15px] text-white/75">Our team can help with machines, consumables and orders.</p>
           </div>
-          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="btn btn-accent shrink-0"><WhatsAppIcon className="h-5 w-5" />Chat on WhatsApp</a>
+          {WHATSAPP_URL ? <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="btn btn-accent shrink-0"><WhatsAppIcon className="h-5 w-5" />Chat on WhatsApp</a> : <Link href="/contact" className="btn btn-accent shrink-0">Contact us</Link>}
         </div>
       </section>
     </>

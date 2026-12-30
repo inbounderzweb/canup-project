@@ -43,7 +43,7 @@ export async function setCustomerStatus(userId: string, status: "ACTIVE" | "SUSP
 }
 
 // ── Staff ──────────────────────────────────────────────────────────────────
-const createInput = z.object({ name: z.string().trim().min(2).max(80), email: z.email().max(200).transform((s) => s.trim().toLowerCase()), role: roleEnum });
+const createInput = z.object({ name: z.string().trim().min(2, "Enter the full name").max(80), email: z.email("Enter a valid email address").max(200).transform((s) => s.trim().toLowerCase()), role: roleEnum });
 
 export async function createStaff(raw: unknown): Promise<PeopleResult> {
   try {

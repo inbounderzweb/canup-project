@@ -6,9 +6,9 @@ import { Inventory, Product, ShippingMethod } from "@/server/models";
 import { evaluateOffers, type OfferSnapshot } from "./offers";
 import { qtyProblem, unitPriceForQty, type Tier } from "@/server/catalogue/can-config";
 
-/** Largest single-line quantity. Legacy (non-B2B) products stay capped at LEGACY_MAX_QTY. */
+/** Largest single-line quantity. Products without wholesale settings stay capped at DEFAULT_MAX_QTY. */
 export const MAX_LINE_QTY = 10_000_000;
-export const LEGACY_MAX_QTY = 99;
+export const DEFAULT_MAX_QTY = 99;
 
 export const cartLines = z.array(z.object({ variantId: z.string().regex(/^[a-f0-9]{24}$/), qty: z.number().int().min(1).max(MAX_LINE_QTY) })).min(1).max(50);
 
@@ -24,10 +24,10 @@ export type Priced =
 /**
  * Server-side pricing. The browser only supplies (variantId, qty); every price, stock check and charge is read here.
  * Variant-level Buy X Get Y offers are applied here (see offers.ts): `quantity` becomes the PAID units and `freeQuantity` the free ones.
- * Packing and tax are NOT applied yet: their rules come from the legacy backend and are pending
+ * Packing and tax are NOT applied yet: their rules are pending
  * (prices are treated as tax-inclusive). The structure already carries those fields so they slot in without schema change.
  */
-export async function priceCart(rawLines: unknown, shippingMethodId?: string, opts: { userId?: string | null } = {}): Promise<Priced> {
+export async function priceCart(rawLines: unknown, shippingMethodId?: string, opts: { userId?: string | null; country?: string } = {}): Promise<Priced> {
   const parsed = cartLines.safeParse(rawLines);
   if (!parsed.success) return { ok: false, error: "Your cart is empty or invalid." };
   const merged = new Map<string, number>();
@@ -51,13 +51,13 @@ export async function priceCart(rawLines: unknown, shippingMethodId?: string, op
     if (p.b2b) {
       const bad = qtyProblem(qty, { moq: p.b2b.moq ?? 1, max: p.b2b.order?.maxQty ?? null, increment: p.b2b.order?.increment ?? 1 });
       if (bad) return { ok: false, error: `${p.name} (${v.label}): ${bad}` };
-    } else if (qty > LEGACY_MAX_QTY) return { ok: false, error: `${p.name} (${v.label}): maximum ${LEGACY_MAX_QTY} per order.` };
+    } else if (qty > DEFAULT_MAX_QTY) return { ok: false, error: `${p.name} (${v.label}): maximum ${DEFAULT_MAX_QTY} per order.` };
     const i = invBy.get(vid);
     const tracked = i?.tracked ?? false;
     const backorder = !!i?.allowBackorder;
     const available = tracked ? (i!.onHand - i!.reserved) : i?.manualAvailability === "IN_STOCK";
     if (!backorder && (tracked ? (available as number) < qty : !available)) return { ok: false, error: `${p.name} (${v.label}) is ${tracked && (available as number) > 0 ? `limited to ${(available as number).toLocaleString("en-US")} in stock` : "out of stock"}.` };
-    // Bulk tier price for this quantity (paise). Falls back to the standard wholesale price below the first tier.
+    // Bulk tier price for this quantity (cents). Falls back to the standard wholesale price below the first tier.
     const unit = Math.min(unitPriceForQty(qty, v.salePrice, v.priceTiers), v.salePrice);
     const img = p.images.find((x) => x.variantId && String(x.variantId) === vid) ?? p.images.find((x) => !x.variantId) ?? p.images[0];
     items.push({ productId: p._id, variantId: v._id, sku: v.sku, productName: p.name, variantLabel: v.label, imageUrl: img?.url, unitRegularPrice: v.regularPrice, unitSalePrice: unit, quantity: qty, freeQuantity: 0, lineDiscount: 0, lineTotal: unit * qty, taxAmount: 0, tracked, backorder });
@@ -78,7 +78,7 @@ export async function priceCart(rawLines: unknown, shippingMethodId?: string, op
   if (shippingMethodId) {
     if (!/^[a-f0-9]{24}$/.test(shippingMethodId)) return { ok: false, error: "Choose a delivery method." };
     const m = (await ShippingMethod.findOne({ _id: shippingMethodId, status: "ACTIVE" }).lean()) as unknown as { _id: Types.ObjectId; code: string; name: string; charge: number; freeAboveSubtotal?: number; countries?: string[] } | null;
-    if (!m || (m.countries?.length && !m.countries.includes("IN"))) return { ok: false, error: "That delivery method isn't available." };
+    if (!m || (opts.country && m.countries?.length && !m.countries.includes(opts.country))) return { ok: false, error: "That delivery method isn't available." };
     shippingTotal = m.freeAboveSubtotal != null && subtotal >= m.freeAboveSubtotal ? 0 : m.charge;
     method = { id: m._id, code: m.code, name: m.name };
   }
@@ -86,8 +86,9 @@ export async function priceCart(rawLines: unknown, shippingMethodId?: string, op
   return { ok: true, items, subtotal, discountTotal, shippingTotal, packingTotal, taxTotal, grandTotal: subtotal - discountTotal + shippingTotal + packingTotal + taxTotal, method };
 }
 
-export async function activeShippingMethods() {
+/** Active methods; with a country, only those that serve it (a method without a country list serves all). */
+export async function activeShippingMethods(country?: string) {
   await db();
-  const rows = (await ShippingMethod.find({ status: "ACTIVE" }).sort({ sortOrder: 1 }).lean()) as unknown as { _id: Types.ObjectId; name: string; description?: string; charge: number; freeAboveSubtotal?: number; minDays?: number; maxDays?: number }[];
+  const rows = (await ShippingMethod.find({ status: "ACTIVE", ...(country ? { $or: [{ countries: { $exists: false } }, { countries: { $size: 0 } }, { countries: country }] } : {}) } as never).sort({ sortOrder: 1 }).lean()) as unknown as { _id: Types.ObjectId; name: string; description?: string; charge: number; freeAboveSubtotal?: number; minDays?: number; maxDays?: number }[];
   return rows.map((m) => ({ id: String(m._id), name: m.name, description: m.description ?? "", charge: m.charge, freeAbove: m.freeAboveSubtotal ?? null, minDays: m.minDays ?? null, maxDays: m.maxDays ?? null }));
 }

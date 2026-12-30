@@ -17,7 +17,7 @@ export async function listProducts(opts: { q?: string; status?: string; category
   if (opts.status === "ARCHIVED") filter.deletedAt = { $ne: null };
   else { filter.deletedAt = null; if (["DRAFT", "ACTIVE"].includes(opts.status ?? "")) filter.status = opts.status; }
   if (opts.categoryId && /^[a-f0-9]{24}$/.test(opts.categoryId)) filter.categoryIds = new Types.ObjectId(opts.categoryId);
-  if (opts.q) { const re = new RegExp(escapeRe(opts.q), "i"); filter.$or = [{ name: re }, { "variants.sku": re }, { inspiredByName: re }]; }
+  if (opts.q) { const re = new RegExp(escapeRe(opts.q), "i"); filter.$or = [{ name: re }, { "variants.sku": re }]; }
   const [total, rows, cats] = await Promise.all([
     Product.countDocuments(filter),
     Product.find(filter, "name slug status images primaryImageId variants.isActive minSalePrice categoryIds updatedAt").sort(opts.sort ?? { updatedAt: -1, _id: -1 }).skip((opts.page - 1) * size).limit(size).lean(),
@@ -55,9 +55,9 @@ export async function getProductForm(id: string): Promise<ProductFormData | null
   const brand = p.brandId ? ((await Brand.findById(p.brandId, "name").lean()) as unknown as { name: string } | null) : null;
   const d = blankB2B(), b = p.b2b;
   const b2b: B2BForm = !b ? { ...d, moq: 1 } : {
-    unit: b.unit ?? d.unit, moq: b.moq ?? 1, gstRate: b.gstRate ?? undefined, priceIncludesGst: b.priceIncludesGst ?? true, sampleAvailable: !!b.sampleAvailable, customQuoteRequired: !!b.customQuoteRequired,
+    unit: b.unit ?? d.unit, moq: b.moq ?? 1, taxRate: b.taxRate ?? undefined, priceIncludesTax: b.priceIncludesTax ?? true, sampleAvailable: !!b.sampleAvailable, customQuoteRequired: !!b.customQuoteRequired,
     packaging: { unitsPerBox: b.packaging?.unitsPerBox, boxesPerCarton: b.packaging?.boxesPerCarton, cartonLengthMm: b.packaging?.cartonLengthMm, cartonWidthMm: b.packaging?.cartonWidthMm, cartonHeightMm: b.packaging?.cartonHeightMm, cartonGrossWeightKg: b.packaging?.cartonGrossWeightKg, type: b.packaging?.type ?? "", leadTimeDays: b.packaging?.leadTimeDays, dispatchLocation: b.packaging?.dispatchLocation ?? "", deliveryAvailability: b.packaging?.deliveryAvailability ?? "", customPackaging: !!b.packaging?.customPackaging },
-    customization: { printing: !!b.customization?.printing, logo: !!b.customization?.logo, colour: !!b.customization?.colour, size: !!b.customization?.size, design: !!b.customization?.design, printMethod: b.customization?.printMethod ?? "", moq: b.customization?.moq, charges: b.customization?.chargesPaise != null ? b.customization.chargesPaise / 100 : undefined },
+    customization: { printing: !!b.customization?.printing, logo: !!b.customization?.logo, colour: !!b.customization?.colour, size: !!b.customization?.size, design: !!b.customization?.design, printMethod: b.customization?.printMethod ?? "", moq: b.customization?.moq, charges: b.customization?.chargesCents != null ? b.customization.chargesCents / 100 : undefined },
     order: { bulkEnabled: b.order?.bulkEnabled ?? true, maxQty: b.order?.maxQty, increment: b.order?.increment ?? 1, negotiation: !!b.order?.negotiation, rfq: !!b.order?.rfq, expectedDelivery: b.order?.expectedDelivery ?? "", enquiryEnabled: b.order?.enquiryEnabled ?? true },
   };
   return {
@@ -77,6 +77,6 @@ export async function getProductForm(id: string): Promise<ProductFormData | null
     }),
     images: [...p.images].sort((a, b) => a.sortOrder - b.sortOrder).map((i) => ({ id: String(i._id), url: i.url, alt: i.alt ?? "", width: i.width, height: i.height })),
     reviewIssues: p.reviewIssues ?? [],
-    legacy: !p.canType && !p.b2b,
+    unconverted: !p.canType && !p.b2b,
   };
 }

@@ -16,12 +16,12 @@ function useCollapsed() {
   // Persisted per browser; the server snapshot is "expanded", so hydration never mismatches.
   const stored = useSyncExternalStore(
     (cb) => { window.addEventListener("storage", cb); return () => window.removeEventListener("storage", cb); },
-    () => { try { return localStorage.getItem("ikx_admin_nav") === "1"; } catch { return false; } },
+    () => { try { return localStorage.getItem("canup_admin_nav") === "1"; } catch { return false; } },
     () => false,
   );
   const [override, setOverride] = useState<boolean | null>(null);
   const collapsed = override ?? stored;
-  return [collapsed, (v: boolean) => { setOverride(v); try { localStorage.setItem("ikx_admin_nav", v ? "1" : "0"); } catch { /* private mode */ } }] as const;
+  return [collapsed, (v: boolean) => { setOverride(v); try { localStorage.setItem("canup_admin_nav", v ? "1" : "0"); } catch { /* private mode */ } }] as const;
 }
 
 export function AdminShell({ nav, user, initialTheme, children }: { nav: NavItem[]; user: { name: string; email: string; roles: string[] }; initialTheme: Theme; children: ReactNode }) {

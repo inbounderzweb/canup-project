@@ -1,5 +1,5 @@
 // Integration test of variant-level Buy X Get Y against the DB in .env: pricing engine, stock, redemption caps, cancel/refund paths.
-// Creates its own tagged promotion/orders on the ZZ Test Perfume product and removes them afterwards. It also resets that product's inventory.
+// Creates its own tagged promotion/orders on the ZZ Test Can product and removes them afterwards. It also resets that product's inventory.
 // Run: NODE_OPTIONS=--conditions=react-server npx tsx scripts/canup/test-bxgy-integration.ts
 import assert from "node:assert/strict";
 import { Types } from "mongoose";
@@ -15,8 +15,8 @@ const ok = (m: string) => console.log("  ✓", m);
 
 async function main() {
   await connect();
-  const prod = (await Product.findOne({ slug: "zz-test-perfume" }).lean()) as unknown as { _id: Types.ObjectId; variants: { _id: Types.ObjectId; sku: string; salePrice: number; regularPrice: number }[] } | null;
-  assert(prod, "create the ZZ Test Perfume product first");
+  const prod = (await Product.findOne({ slug: "zz-test-can" }).lean()) as unknown as { _id: Types.ObjectId; variants: { _id: Types.ObjectId; sku: string; salePrice: number; regularPrice: number }[] } | null;
+  assert(prod, "create the ZZ Test Can product first");
   const v = prod.variants[0];
   const vid = String(v._id);
   const promoIds: Types.ObjectId[] = [];
@@ -60,9 +60,9 @@ async function main() {
     const stock = await reserveStock(r.items); assert(stock.ok);
     assert.equal((await inv()).reserved, 5); ok("reservation holds 5 units (4 paid + 1 free)");
     const claim = await claimOffers([String(pid)]); assert(claim.ok);
-    const num = `IKX-991231-${95000 + n}`;
+    const num = `CANUP-991231-${95000 + n}`;
     const o = await Order.create({ orderNumber: num, status: "PENDING", paymentStatus: "CREATED", items: r.items.map(({ tracked, ...i }) => i), subtotal: r.subtotal, grandTotal: r.grandTotal,
-      pricingSnapshot: { stockState: "RESERVED", reserved: stock.reserved }, contact: { name: TAG, phone: "+919999999999" }, shippingAddress: { fullName: TAG }, billingAddress: { fullName: TAG }, shippingMethodName: "test", idempotencyKey: `${TAG}-${Date.now()}`, reservationExpiresAt: new Date(Date.now() + 600000) } as never);
+      pricingSnapshot: { stockState: "RESERVED", reserved: stock.reserved }, contact: { name: TAG, phone: "+61412000099" }, shippingAddress: { fullName: TAG }, billingAddress: { fullName: TAG }, shippingMethodName: "test", idempotencyKey: `${TAG}-${Date.now()}`, reservationExpiresAt: new Date(Date.now() + 600000) } as never);
     orderIds.push(o._id as Types.ObjectId);
     await Payment.create({ orderId: o._id, providerOrderId: `order_${TAG.replace(/\W/g, "")}`, amount: r.grandTotal });
     await recordRedemptions(o._id as Types.ObjectId, null, r.items);

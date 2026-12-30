@@ -6,8 +6,8 @@ import { addressInput, fieldErrors } from "./schemas";
 
 export const MAX_ADDRESSES = 10;
 export type AddressDTO = { id: string; type: "HOME" | "WORK" | "OTHER"; fullName: string; phone: string; line1: string; line2: string; landmark: string; city: string; state: string; country: string; postalCode: string; isDefault: boolean };
-type Lean = { _id: Types.ObjectId; type: AddressDTO["type"]; fullName: string; phone: string; line1: string; line2?: string; landmark?: string; city: string; state: string; country?: string; postalCode: string };
-const dto = (a: Lean, def: string | null): AddressDTO => ({ id: String(a._id), type: a.type, fullName: a.fullName, phone: a.phone, line1: a.line1, line2: a.line2 ?? "", landmark: a.landmark ?? "", city: a.city, state: a.state, country: a.country ?? "IN", postalCode: a.postalCode, isDefault: String(a._id) === def });
+type Lean = { _id: Types.ObjectId; type: AddressDTO["type"]; fullName: string; phone: string; line1: string; line2?: string; landmark?: string; city: string; state?: string; country?: string; postalCode?: string };
+const dto = (a: Lean, def: string | null): AddressDTO => ({ id: String(a._id), type: a.type, fullName: a.fullName, phone: a.phone, line1: a.line1, line2: a.line2 ?? "", landmark: a.landmark ?? "", city: a.city, state: a.state ?? "", country: a.country ?? "", postalCode: a.postalCode ?? "", isDefault: String(a._id) === def });
 
 export async function listAddresses(userId: string): Promise<AddressDTO[]> {
   await db();
@@ -27,10 +27,10 @@ export async function saveAddress(userId: string, raw: unknown): Promise<Address
   if (!p.success) return { ok: false, error: "Please check the highlighted fields.", fields: fieldErrors(p.error) };
   const { id, makeDefault, ...a } = p.data;
   await db();
-  const fields = { type: a.type, fullName: a.fullName, phone: a.phone, line1: a.line1, line2: a.line2 || undefined, landmark: a.landmark || undefined, city: a.city, state: a.state, country: a.country, postalCode: a.postalCode };
+  const fields = { type: a.type, fullName: a.fullName, phone: a.phone, line1: a.line1, line2: a.line2 || undefined, landmark: a.landmark || undefined, city: a.city, state: a.state || undefined, country: a.country, postalCode: a.postalCode || undefined };
   let doc: Lean | null;
   if (id) {
-    doc = (await Address.findOneAndUpdate({ _id: id, userId, deletedAt: null }, { $set: fields, $unset: { ...(a.line2 ? {} : { line2: 1 }), ...(a.landmark ? {} : { landmark: 1 }) } }, { returnDocument: "after" }).lean()) as unknown as Lean | null;
+    doc = (await Address.findOneAndUpdate({ _id: id, userId, deletedAt: null }, { $set: fields, $unset: { ...(a.line2 ? {} : { line2: 1 }), ...(a.landmark ? {} : { landmark: 1 }), ...(a.state ? {} : { state: 1 }), ...(a.postalCode ? {} : { postalCode: 1 }) } }, { returnDocument: "after" }).lean()) as unknown as Lean | null;
     if (!doc) return { ok: false, error: "Address not found." };
   } else {
     if ((await Address.countDocuments({ userId, deletedAt: null })) >= MAX_ADDRESSES) return { ok: false, error: `You can save up to ${MAX_ADDRESSES} addresses. Delete one first.` };

@@ -4,12 +4,12 @@ import { exchangeCode, googleConfigured } from "@/server/auth/google";
 import { userForGoogle } from "@/server/auth/identity";
 import { createCustomerSession } from "@/server/auth/customer-session";
 import { safeEqual } from "@/server/auth/crypto";
-import { safeNext } from "@/lib/phone";
+import { safeNext } from "@/lib/safe-next";
 import { rateLimit } from "@/server/auth/rate-limit";
 import { clientMeta } from "@/server/auth/request";
 
 export const runtime = "nodejs";
-const OAUTH_COOKIE = "__Host-ikx_oauth";
+const OAUTH_COOKIE = "__Host-canup_oauth";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);

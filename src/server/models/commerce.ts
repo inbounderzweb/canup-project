@@ -3,14 +3,14 @@ import { ACTIVE_STATUS, ObjectId, defineModel, int, money } from "./_shared";
 import { SHIPMENT_STATUS } from "../../lib/shipment-tracking";
 import { CURRENCY } from "@/lib/currency";
 
-// ── Shipping methods (legacy "delivery-methods"; values are admin data, pending legacy source) ──
+// ── Shipping methods ───────────────────────────────────────────────────────
 const shippingMethodSchema = new Schema(
   {
     code: { type: String, required: true, unique: true },
     name: { type: String, required: true },
     description: String,
     charge: { ...money(), required: true },
-    freeAboveSubtotal: money(), // storefront advertises it too: FREE_DELIVERY_ABOVE_CENTS in src/components/store/site-config.ts
+    freeAboveSubtotal: money(),
     countries: { type: [String], default: [] }, // ISO alpha-2; empty = all
     minDays: int(0),
     maxDays: int(0),
@@ -28,23 +28,23 @@ export const ORDER_STATUS = [
   "DELIVERED", "DELIVERY_FAILED", "CANCELLED", "RETURN_REQUESTED", "RETURNED", "REFUNDED",
 ] as const;
 export const PAYMENT_STATUS = ["CREATED", "PENDING", "AUTHORIZED", "CAPTURED", "FAILED", "CANCELLED", "PARTIALLY_REFUNDED", "REFUNDED"] as const;
+export const PAYMENT_METHODS = ["ONLINE", "COD"] as const; // COD: paymentStatus stays PENDING until staff record the cash
 export const ACTOR_TYPES = ["SYSTEM", "CUSTOMER", "ADMIN", "WEBHOOK"] as const;
 
 const addressSnapshotSchema = new Schema(
   {
     fullName: String, phone: String, line1: String, line2: String, landmark: String, city: String,
-    district: String, state: String, postalCode: String, country: String, company: String, gstin: String,
+    district: String, state: String, postalCode: String, country: String, company: String,
   },
   { _id: false },
 );
 
 // Snapshot of what was bought, at the price paid. Never re-read from the catalogue.
 const orderItemSchema = new Schema({
-  // Required for every line sold by this site. Lines imported from the previous site whose product no longer exists are snapshot-only.
+  // Required for every line sold by this site. snapshotOnly lines have no product behind them.
   productId: { type: ObjectId, ref: "Product", required: [function (this: { snapshotOnly?: boolean }) { return !this.snapshotOnly; }, "productId is required"] },
   variantId: { type: ObjectId, required: [function (this: { snapshotOnly?: boolean }) { return !this.snapshotOnly; }, "variantId is required"] },
   snapshotOnly: { type: Boolean, default: false },
-  legacy: { type: Schema.Types.Mixed, default: undefined }, // original order-item row ids (audit)
   sku: { type: String, required: true },
   productName: { type: String, required: true },
   variantLabel: { type: String, required: true },
@@ -79,33 +79,20 @@ const shipmentSchema = new Schema(
     trackingNumber: String,
     trackingUrl: String,
     status: { type: String, enum: SHIPMENT_STATUS, default: "PENDING" },
-    estimatedDeliveryDate: Date, // only ever set by staff or a verified courier integration
+    estimatedDeliveryDate: Date, // only ever set by staff
     shippedAt: Date,
     deliveredAt: Date,
-    // Automated courier tracking (see src/server/shipping). Absent on shipments that are only updated by hand.
-    trackingEnabled: { type: Boolean, default: false },
-    trackingEnrolledAt: Date,
-    trackingBackfillPending: Boolean, // history since shipping still has to be read
-    lastTrackingCheckAt: Date,
-    nextTrackingCheckAt: Date,
-    lastEventAt: Date,
-    lastEventCode: String,
-    lastEventDescription: String,
-    lastEventOffice: String,
-    statusEventKey: String, // event that produced `status`; the order is only touched when this changes
-    trackingError: String,
-    retryCount: { ...int(0), default: 0 },
-    trackingFailed: { type: Boolean, default: false }, // retry limit reached: waits for a manual retry
   },
   { timestamps: true },
 );
 
 const orderSchema = new Schema(
   {
-    orderNumber: { type: String, required: true, unique: true }, // IKX-YYMMDD-NNNNN
+    orderNumber: { type: String, required: true, unique: true }, // CANUP-YYMMDD-NNNNN
     userId: { type: ObjectId, ref: "User", default: null }, // null = guest checkout
     status: { type: String, enum: ORDER_STATUS, default: "PENDING" },
     paymentStatus: { type: String, enum: PAYMENT_STATUS, default: "CREATED" },
+    paymentMethod: { type: String, enum: PAYMENT_METHODS, default: "ONLINE" }, // ONLINE is reserved for a future card gateway
     currency: { type: String, default: CURRENCY },
     items: { type: [orderItemSchema], validate: [(v: unknown[]) => v.length > 0, "An order needs at least one item"] },
     subtotal: { ...money(), required: true },
@@ -140,8 +127,6 @@ const orderSchema = new Schema(
       type: new Schema({ visitorId: String, visitId: ObjectId, source: String, medium: String, campaign: String, term: String, content: String, landedAt: Date }, { _id: false }),
       default: undefined,
     },
-    // Present only on orders imported from the previous site: original ids/status/address text for audit. Imported orders are read-only history.
-    legacy: { type: Schema.Types.Mixed, default: undefined },
   },
   { timestamps: true },
 );
@@ -163,57 +148,35 @@ orderSchema.index({ "contact.phone": 1 });
 orderSchema.index({ reservationExpiresAt: 1 }, { partialFilterExpression: { status: "PENDING" } });
 orderSchema.index({ "items.productId": 1 });
 orderSchema.index({ "shipments.trackingNumber": 1 });
-orderSchema.index({ "shipments.trackingEnabled": 1, "shipments.nextTrackingCheckAt": 1 });
 orderSchema.index({ "shipments.status": 1 });
-orderSchema.index({ "legacy.source": 1, "legacy.orderId": 1 }, { unique: true, partialFilterExpression: { "legacy.orderId": { $type: "number" } } });
 export type OrderDoc = InferSchemaType<typeof orderSchema>;
 export const Order = defineModel("Order", orderSchema, "orders");
 
-// ── Payment (Razorpay) ─────────────────────────────────────────────────────
+// ── Payment (cash on delivery; ONLINE is reserved for a future card gateway) ───
 const paymentSchema = new Schema(
   {
     orderId: { type: ObjectId, ref: "Order", required: true },
-    provider: { type: String, enum: ["RAZORPAY"], default: "RAZORPAY" },
-    providerOrderId: { type: String, required: true, unique: true },
+    provider: { type: String, enum: ["COD", "ONLINE"], default: "COD" },
+    providerOrderId: { type: String, required: true, unique: true }, // COD: "cod_<order number>"
     providerPaymentId: String,
-    method: String, // upi | card | netbanking | wallet | emi
-    methodDetail: String, // UPI app / card network; never card numbers
+    method: String, // cod | card | wallet | bank
+    methodDetail: String, // card network; never card numbers
     amount: { ...money(), required: true, min: 1 },
+    refundedAmount: { ...money(), default: 0 }, // total returned so far; never more than amount
     currency: { type: String, default: CURRENCY },
     status: { type: String, enum: PAYMENT_STATUS, default: "CREATED" },
     signatureVerifiedAt: Date,
     failureCode: String,
     failureReason: String,
     capturedAt: Date,
-    legacy: { type: Schema.Types.Mixed, default: undefined }, // imported from the previous site (no amount was stored there: amount is reconstructed from the order)
   },
   { timestamps: true },
 );
-paymentSchema.index({ "legacy.source": 1, "legacy.paymentId": 1 }, { unique: true, partialFilterExpression: { "legacy.paymentId": { $type: "number" } } });
 paymentSchema.index({ providerPaymentId: 1 }, { unique: true, partialFilterExpression: { providerPaymentId: { $type: "string" } } });
 paymentSchema.index({ orderId: 1 });
 paymentSchema.index({ status: 1, createdAt: -1 });
 export type PaymentDoc = InferSchemaType<typeof paymentSchema>;
 export const Payment = defineModel("Payment", paymentSchema, "payments");
-
-// Stored before processing; unique event id = duplicate-delivery protection.
-const webhookEventSchema = new Schema(
-  {
-    provider: { type: String, enum: ["RAZORPAY", "SMS"], required: true },
-    eventId: { type: String, required: true },
-    eventType: { type: String, required: true },
-    signatureValid: { type: Boolean, required: true },
-    payload: { type: Schema.Types.Mixed, required: true },
-    processedAt: Date,
-    processingError: String,
-    attempts: { ...int(0), default: 0 },
-  },
-  { timestamps: { createdAt: "receivedAt", updatedAt: true } },
-);
-webhookEventSchema.index({ provider: 1, eventId: 1 }, { unique: true });
-webhookEventSchema.index({ processedAt: 1 });
-export type WebhookEventDoc = InferSchemaType<typeof webhookEventSchema>;
-export const WebhookEvent = defineModel("WebhookEvent", webhookEventSchema, "webhook_events");
 
 const refundSchema = new Schema(
   {

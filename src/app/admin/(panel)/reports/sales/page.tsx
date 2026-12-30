@@ -7,6 +7,7 @@ import { Order } from "@/server/models";
 import { ORDER_STATUS, PAYMENT_STATUS } from "@/server/models/commerce";
 import { DEFAULT_PAGE_SIZE, pageParam, qs, sizeParam, sortParam } from "@/server/admin/util";
 import { GROUPS, PRESETS, parseSalesFilters, salesFilterOptions, salesMatch, salesSummary, type Bucket } from "@/server/admin/sales-report";
+import { countryName } from "@/lib/countries";
 
 export const metadata: Metadata = { title: "Sales report" };
 const SORTS = { placed: "placedAt", order: "orderNumber", customer: "contact.name", status: "status", payment: "paymentStatus", total: "grandTotal" } as const;
@@ -45,15 +46,15 @@ export default async function SalesReportPage({ searchParams }: PageProps<"/admi
   await db();
   const match = await salesMatch(f);
   const [sum, opts] = await Promise.all([salesSummary(match, f), salesFilterOptions()]);
-  type O = { orderNumber: string; status: string; paymentStatus: string; grandTotal: number; placedAt: Date; contact: { name: string; phone: string }; items: { quantity: number; freeQuantity: number }[]; couponCode?: string; shippingAddress?: { state?: string } };
-  const rows = (await Order.find(match, "orderNumber status paymentStatus grandTotal placedAt contact items couponCode shippingAddress.state").sort(sort.mongo).skip((page - 1) * size).limit(size).lean()) as unknown as O[];
+  type O = { orderNumber: string; status: string; paymentStatus: string; grandTotal: number; placedAt: Date; contact: { name: string; phone: string }; items: { quantity: number; freeQuantity: number }[]; couponCode?: string; shippingAddress?: { country?: string } };
+  const rows = (await Order.find(match, "orderNumber status paymentStatus grandTotal placedAt contact items couponCode shippingAddress.country").sort(sort.mongo).skip((page - 1) * size).limit(size).lean()) as unknown as O[];
 
   const t = sum.totals;
   const isDefaultSort = sort.key === "placed" && sort.dir === "desc";
-  const base = { range: f.range === "custom" ? "" : f.range, from: f.range === "custom" ? f.from : "", to: f.range === "custom" ? f.to : "", status: f.status, payment: f.payment, method: f.method, source: f.source, customer: f.customer, state: f.state, coupon: f.coupon, min: f.min, max: f.max, product: f.product, q: f.q, group: f.group === "day" ? "" : f.group, sort: isDefaultSort ? "" : sort.key, dir: isDefaultSort ? "" : sort.dir, size: size === DEFAULT_PAGE_SIZE ? "" : size };
+  const base = { range: f.range === "custom" ? "" : f.range, from: f.range === "custom" ? f.from : "", to: f.range === "custom" ? f.to : "", status: f.status, payment: f.payment, method: f.method, customer: f.customer, country: f.country, coupon: f.coupon, min: f.min, max: f.max, product: f.product, q: f.q, group: f.group === "day" ? "" : f.group, sort: isDefaultSort ? "" : sort.key, dir: isDefaultSort ? "" : sort.dir, size: size === DEFAULT_PAGE_SIZE ? "" : size };
   const url = (o: Record<string, string | number | undefined>) => `/admin/reports/sales?${qs({ ...base, ...o })}`;
   const exportUrl = `/api/admin/reports/sales?${qs({ ...base, range: f.range, from: f.from, to: f.to })}`;
-  const defaults = f.range === "30d" && !(f.status || f.payment || f.method || f.source || f.customer || f.state || f.coupon || f.min || f.max || f.product || f.q);
+  const defaults = f.range === "30d" && !(f.status || f.payment || f.method || f.customer || f.country || f.coupon || f.min || f.max || f.product || f.q);
   const trendMax = Math.max(1, ...sum.trend.map((b) => b.revenue));
   const periodLabel = f.range === "all" ? "All time" : PRESETS.find(([k]) => k === f.range)?.[1] ?? `${f.from || "start"} to ${f.to || "today"}`;
   const sel = `${inputCls} !w-auto`;
@@ -74,9 +75,8 @@ export default async function SalesReportPage({ searchParams }: PageProps<"/admi
         <select name="status" defaultValue={f.status} aria-label="Order status" className={sel}><option value="">Sales (excl. pending/cancelled/refunded)</option><option value="all">Every status</option>{ORDER_STATUS.map((s) => <option key={s} value={s}>{pretty(s)}</option>)}</select>
         <select name="payment" defaultValue={f.payment} aria-label="Payment status" className={sel}><option value="">Any payment status</option>{PAYMENT_STATUS.map((s) => <option key={s} value={s}>{pretty(s)}</option>)}</select>
         <select name="method" defaultValue={f.method} aria-label="Payment method" className={sel}><option value="">Any payment method</option>{opts.methods.map((m) => <option key={m} value={m}>{m}</option>)}</select>
-        <select name="state" defaultValue={f.state} aria-label="State" className={sel}><option value="">All states</option>{opts.states.map((s) => <option key={s} value={s}>{s}</option>)}</select>
+        <select name="country" defaultValue={f.country} aria-label="Country" className={sel}><option value="">All countries</option>{opts.countries.map((c) => <option key={c} value={c}>{countryName(c)}</option>)}</select>
         <select name="customer" defaultValue={f.customer} aria-label="Customer type" className={sel}><option value="">Guests & registered</option><option value="registered">Registered only</option><option value="guest">Guest checkout only</option></select>
-        <select name="source" defaultValue={f.source} aria-label="Source" className={sel}><option value="">New & imported orders</option><option value="new">New site only</option><option value="legacy">Imported (old site)</option></select>
         <select name="coupon" defaultValue={["", "any", "none"].includes(f.coupon) ? f.coupon : ""} aria-label="Coupon" className={sel}><option value="">Any coupon use</option><option value="any">Used a coupon</option><option value="none">No coupon</option></select>
         <input name="min" defaultValue={f.min} inputMode="decimal" placeholder="Min $" aria-label="Minimum order value" className={`${inputCls} max-w-[6rem]`} />
         <input name="max" defaultValue={f.max} inputMode="decimal" placeholder="Max $" aria-label="Maximum order value" className={`${inputCls} max-w-[6rem]`} />
@@ -113,20 +113,20 @@ export default async function SalesReportPage({ searchParams }: PageProps<"/admi
               <tbody className="divide-y divide-a-border">{sum.topProducts.map((p) => <tr key={p._id}><td className="px-4 py-1.5">{p.name}<span className="block text-xs text-a-muted">{p.sku}</span></td><td className="px-2">{p.units}</td><td className="px-4 text-right font-medium">{formatMoney(p.revenue)}</td></tr>)}</tbody></table></div>
           )}
         </Card>
-        <Breakdown title="By state (top 15)" rows={sum.byState} label={(s) => s || "Unknown"} />
+        <Breakdown title="By country (top 15)" rows={sum.byCountry} label={(c) => countryName(c) || "Unknown"} />
         <Breakdown title="By order status" rows={sum.byStatus} />
         <Breakdown title="By payment status" rows={sum.byPayment} />
         {sum.byCoupon.length > 0 && <Breakdown title="By coupon (top 10)" rows={sum.byCoupon} label={(s) => s ?? "—"} />}
       </div>
 
       <h2 className="mb-2 text-sm font-semibold">Orders ({t.orders.toLocaleString("en-US")})</h2>
-      <Table head={[{ label: "Order", sort: "order" }, { label: "Customer", sort: "customer" }, "State", "Units", "Coupon", { label: "Status", sort: "status" }, { label: "Payment", sort: "payment" }, { label: "Total", sort: "total" }, { label: "Placed", sort: "placed" }]}
+      <Table head={[{ label: "Order", sort: "order" }, { label: "Customer", sort: "customer" }, "Country", "Units", "Coupon", { label: "Status", sort: "status" }, { label: "Payment", sort: "payment" }, { label: "Total", sort: "total" }, { label: "Placed", sort: "placed" }]}
         sort={{ key: sort.key, dir: sort.dir }} sortHref={(key, dir) => url({ sort: key, dir, page: undefined })} empty={rows.length ? undefined : "No orders match these filters."}>
         {rows.map((o) => (
           <tr key={o.orderNumber} className="hover:bg-a-raised/60">
             <td><Link href={`/admin/orders/${o.orderNumber}`} className="font-medium text-a-accent underline">{o.orderNumber}</Link></td>
             <td>{o.contact.name}<span className="block text-xs text-a-muted">{o.contact.phone}</span></td>
-            <td className="text-a-muted">{o.shippingAddress?.state ?? "—"}</td>
+            <td className="text-a-muted">{countryName(o.shippingAddress?.country) || "—"}</td>
             <td>{o.items.reduce((n, i) => n + i.quantity + i.freeQuantity, 0)}</td>
             <td className="text-a-muted">{o.couponCode ?? "—"}</td>
             <td><Badge tone={tone(o.status)}>{pretty(o.status)}</Badge></td>

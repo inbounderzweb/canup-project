@@ -247,7 +247,7 @@ export function Preview({ f, image }: { f: ProductFormData; image?: string }) {
       {f.b2b.customQuoteRequired ? <p className="font-medium text-a-fg">Price on request</p> : (
         <p className="text-a-fg"><span className="text-lg font-semibold">{base > 0 ? formatUnits(best) : "$ —"}</span> <span className="text-xs text-a-muted">/ {UNIT_LABEL[f.b2b.unit].toLowerCase()}{tiers.length > 0 && best < base ? " (from)" : ""}</span></p>
       )}
-      <p className="text-xs text-a-muted">MOQ: <b className="text-a-fg">{moq.toLocaleString("en-US")}</b> {UNIT_LABEL[f.b2b.unit].toLowerCase()}s{f.b2b.gstRate != null && ` · GST ${f.b2b.gstRate}% ${f.b2b.priceIncludesGst ? "incl." : "extra"}`}</p>
+      <p className="text-xs text-a-muted">MOQ: <b className="text-a-fg">{moq.toLocaleString("en-US")}</b> {UNIT_LABEL[f.b2b.unit].toLowerCase()}s{f.b2b.taxRate != null && ` · tax ${f.b2b.taxRate}% ${f.b2b.priceIncludesTax ? "incl." : "extra"}`}</p>
       {tiers.length > 0 && (
         <table className="w-full text-xs"><thead className="text-left text-a-muted"><tr><th className="py-1 font-medium">Quantity</th><th className="py-1 text-right font-medium">Price / unit</th></tr></thead>
           <tbody className="divide-y divide-a-border">{tiers.map((t, i) => <tr key={i}><td className="py-1">{t.minQty.toLocaleString("en-US")}{t.maxQty == null ? "+" : `–${t.maxQty.toLocaleString("en-US")}`}</td><td className="py-1 text-right">{formatUnits(t.price)}</td></tr>)}</tbody></table>

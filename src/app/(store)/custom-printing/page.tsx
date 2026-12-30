@@ -58,7 +58,7 @@ export default function CustomPrintingPage() {
           </ul>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href={ENQUIRE} className="btn btn-accent">Send a printing enquiry<ArrowRight className="h-4 w-4" /></Link>
-            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="btn btn-outline"><WhatsAppIcon className="h-5 w-5" />Discuss on WhatsApp</a>
+            {WHATSAPP_URL && <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="btn btn-outline"><WhatsAppIcon className="h-5 w-5" />Discuss on WhatsApp</a>}
           </div>
         </div>
       </section>
