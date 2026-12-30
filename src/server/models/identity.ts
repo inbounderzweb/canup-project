@@ -139,6 +139,37 @@ linkRequestSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 export type AccountLinkRequestDoc = InferSchemaType<typeof linkRequestSchema>;
 export const AccountLinkRequest = defineModel("AccountLinkRequest", linkRequestSchema, "account_link_requests");
 
+// ── Sign-up waiting for its email link (the account is created when the password is chosen) ──
+const signupRequestSchema = new Schema(
+  {
+    email: { type: String, required: true, lowercase: true, trim: true },
+    name: { type: String, required: true, trim: true },
+    tokenHash: { type: String, required: true, unique: true }, // SHA-256; the token itself is only in the email
+    expiresAt: { type: Date, required: true },
+    usedAt: { type: Date, default: null },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } },
+);
+signupRequestSchema.index({ email: 1 });
+signupRequestSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 24 * 3600 });
+export type SignupRequestDoc = InferSchemaType<typeof signupRequestSchema>;
+export const SignupRequest = defineModel("SignupRequest", signupRequestSchema, "signup_requests");
+
+// ── Password reset (link in an email; works once) ──────────────────────────
+const passwordResetSchema = new Schema(
+  {
+    userId: { type: ObjectId, ref: "User", required: true },
+    tokenHash: { type: String, required: true, unique: true }, // SHA-256; the token itself is only in the email
+    expiresAt: { type: Date, required: true },
+    usedAt: { type: Date, default: null },
+  },
+  { timestamps: { createdAt: true, updatedAt: false } },
+);
+passwordResetSchema.index({ userId: 1 });
+passwordResetSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 24 * 3600 });
+export type PasswordResetDoc = InferSchemaType<typeof passwordResetSchema>;
+export const PasswordReset = defineModel("PasswordReset", passwordResetSchema, "password_resets");
+
 // ── Rate-limit bucket (fixed window, shared by all app instances) ──────────
 const rateLimitSchema = new Schema({
   _id: { type: String }, // `${key}:${windowStartMs}`

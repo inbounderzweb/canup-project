@@ -7,6 +7,7 @@ import { safeEqual } from "@/server/auth/crypto";
 import { safeNext } from "@/lib/safe-next";
 import { rateLimit } from "@/server/auth/rate-limit";
 import { clientMeta } from "@/server/auth/request";
+import { queueAccountEmail } from "@/server/notify/account-notify";
 
 export const runtime = "nodejs";
 const OAUTH_COOKIE = "__Host-canup_oauth";
@@ -28,6 +29,7 @@ export async function GET(req: Request) {
     const user = await userForGoogle(claims);
     if ("error" in user) return fail("account_unavailable");
     await createCustomerSession(user.id, "GOOGLE");
+    if (user.created) queueAccountEmail("WELCOME", claims.email, claims.name ?? "");
     const res = NextResponse.redirect(`${url.origin}${safeNext(saved.next)}`);
     res.cookies.delete(OAUTH_COOKIE);
     return res;

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/server/db";
 import { Order } from "@/server/models";
-import { safeEqual, sha256 } from "@/server/auth/crypto";
+import { guestTokenValid } from "@/server/auth/crypto";
 import { AutoRefresh } from "./auto-refresh";
 import { formatMoney } from "@/lib/currency";
 import { addressLines } from "@/lib/countries";
@@ -20,7 +20,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
     await db();
     const o = (await Order.findOne({ orderNumber }, "+accessTokenHash").lean()) as unknown as O | null;
     // Same response for "no such order" and "wrong token": order numbers are sequential, so they must not be an oracle.
-    if (o?.accessTokenHash && safeEqual(sha256(token), o.accessTokenHash)) order = o;
+    if (o && guestTokenValid(orderNumber, token, o.accessTokenHash)) order = o;
   }
   if (!order) {
     return (

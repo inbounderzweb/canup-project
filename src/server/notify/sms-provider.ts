@@ -1,5 +1,6 @@
 import "server-only";
 import { HttpSmsProvider } from "./sms-http-provider";
+import { TwilioSmsProvider } from "./sms-twilio-provider";
 
 /**
  * SMS gateway contract. Order updates only ever talk to this interface, so adding another gateway means
@@ -32,6 +33,8 @@ export function getSmsProvider(): SmsProvider {
   switch (name) {
     case "mock":
       return new MockSmsProvider();
+    case "twilio":
+      return new TwilioSmsProvider();
     case "http":
       return new HttpSmsProvider();
     default:

@@ -1,8 +1,8 @@
 import "server-only";
 import { db } from "@/server/db";
 import bcrypt from "bcryptjs";
-import { Session, User } from "@/server/models";
-import { randomToken } from "./crypto";
+import { PasswordReset, Session, SignupRequest, User } from "@/server/models";
+import { randomToken, sha256 } from "./crypto";
 
 export type LoginUser = { id: string; created: boolean } | { error: string };
 const SUSPENDED = "This account is not available. Please contact support.";
@@ -15,14 +15,14 @@ const LOCK_MS = 15 * 60 * 1000;
 const DUMMY_HASH = bcrypt.hashSync(randomToken(), 12);
 const isOwnerEmail = (email: string) => email === process.env.ADMIN_EMAIL?.trim().toLowerCase();
 
-/** Sign-up with email and password. The email is not verified (no email is sent), so emailVerifiedAt stays empty. */
-export async function registerWithEmail(v: { name: string; email: string; password: string }): Promise<LoginUser> {
+/** Creates a customer with email and password. `verified` is true only when they came through the link sent to that email. */
+export async function registerWithEmail(v: { name: string; email: string; password: string; verified?: boolean }): Promise<LoginUser> {
   await db();
   // The owner's email is reserved even before the owner has a row: that row becomes a super admin.
   if (isOwnerEmail(v.email) || (await User.exists({ email: v.email }))) return { error: TAKEN };
   const now = new Date();
   try {
-    const u = await User.create({ name: v.name, email: v.email, passwordHash: await bcrypt.hash(v.password, 12), passwordChangedAt: now, lastLoginAt: now });
+    const u = await User.create({ name: v.name, email: v.email, passwordHash: await bcrypt.hash(v.password, 12), passwordChangedAt: now, ...(v.verified ? { emailVerifiedAt: now } : { lastLoginAt: now }) });
     // Two sign-ups at the same instant: the older row wins (also covers a database without the unique email index).
     const first = (await User.findOne({ email: v.email }, "_id").sort({ _id: 1 }).lean()) as unknown as { _id: { toString(): string } } | null;
     if (first && String(first._id) !== String(u._id)) { await User.deleteOne({ _id: u._id }); return { error: TAKEN }; }
@@ -61,6 +61,63 @@ export async function changePassword(userId: string, current: string, next: stri
   if (u.passwordHash && !(await bcrypt.compare(current, u.passwordHash))) return { ok: false, error: "Your current password is incorrect." };
   await User.updateOne({ _id: userId }, { passwordHash: await bcrypt.hash(next, 12), passwordChangedAt: new Date() });
   return { ok: true };
+}
+
+const SIGNUP_MS = 24 * 3600 * 1000;
+
+/** Step 1 of sign-up: a token to email. Null when the email already has an account. No account is created yet. */
+export async function createSignupRequest(name: string, email: string): Promise<string | null> {
+  await db();
+  if (isOwnerEmail(email) || (await User.exists({ email }))) return null;
+  const token = randomToken();
+  await SignupRequest.create({ name, email, tokenHash: sha256(token), expiresAt: new Date(Date.now() + SIGNUP_MS) });
+  return token;
+}
+
+/** Step 2 of sign-up: the token from the email plus the chosen password creates the account. The token works once. */
+export async function completeSignup(token: string, password: string): Promise<{ ok: true; userId: string; email: string; name: string } | { ok: false; error: string }> {
+  const EXPIRED = "This link has expired or was already used. Please create your account again.";
+  await db();
+  if (!token || token.length > 128) return { ok: false, error: EXPIRED };
+  const now = new Date();
+  const r = (await SignupRequest.findOneAndUpdate({ tokenHash: sha256(token), usedAt: null, expiresAt: { $gt: now } }, { usedAt: now }).lean()) as unknown as { email: string; name: string } | null;
+  if (!r) return { ok: false, error: EXPIRED };
+  const u = await registerWithEmail({ name: r.name, email: r.email, password, verified: true });
+  if ("error" in u) return { ok: false, error: u.error };
+  await SignupRequest.updateMany({ email: r.email, usedAt: null }, { usedAt: now }); // older links for the same email
+  return { ok: true, userId: u.id, email: r.email, name: r.name };
+}
+
+const RESET_MS = 30 * 60 * 1000;
+
+/** Creates a reset token for a customer account. Null for unknown, suspended, staff and owner emails; the caller must not reveal which. */
+export async function createPasswordReset(email: string): Promise<{ token: string; name: string } | null> {
+  await db();
+  if (isOwnerEmail(email)) return null;
+  const u = (await User.findOne({ email, status: "ACTIVE", deletedAt: null }, "name roleKeys").lean()) as unknown as { _id: { toString(): string }; name?: string; roleKeys?: string[] } | null;
+  if (!u || u.roleKeys?.length) return null;
+  const token = randomToken();
+  await PasswordReset.create({ userId: u._id.toString(), tokenHash: sha256(token), expiresAt: new Date(Date.now() + RESET_MS) });
+  return { token, name: u.name ?? "" };
+}
+
+/** Sets a new password with a token from the email. The token works once, and every device is signed out. */
+export async function resetPassword(token: string, next: string): Promise<{ ok: true; userId: string; email: string; name: string } | { ok: false }> {
+  await db();
+  if (!token || token.length > 128) return { ok: false };
+  const now = new Date();
+  const r = (await PasswordReset.findOneAndUpdate({ tokenHash: sha256(token), usedAt: null, expiresAt: { $gt: now } }, { usedAt: now }).lean()) as unknown as { userId: { toString(): string } } | null;
+  if (!r) return { ok: false };
+  const userId = r.userId.toString();
+  // The link reached this inbox, so the email is now proven to be theirs.
+  const u = (await User.findOneAndUpdate(
+    { _id: userId, status: "ACTIVE", deletedAt: null, $or: [{ roleKeys: { $exists: false } }, { roleKeys: { $size: 0 } }] },
+    { $set: { passwordHash: await bcrypt.hash(next, 12), passwordChangedAt: now, emailVerifiedAt: now, failedLoginCount: 0 }, $unset: { lockedUntil: 1 } },
+  ).lean()) as unknown as { email?: string; name?: string } | null;
+  if (!u) return { ok: false };
+  await PasswordReset.updateMany({ userId, usedAt: null }, { usedAt: now });
+  await Session.updateMany({ userId, kind: "CUSTOMER", revokedAt: null }, { revokedAt: now, revokeReason: "SECURITY_CHANGE" });
+  return { ok: true, userId, email: u.email ?? "", name: u.name ?? "" };
 }
 
 export type GoogleClaims = { sub: string; email: string; email_verified: boolean; name?: string; picture?: string };

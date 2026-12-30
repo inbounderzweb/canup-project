@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState, useState, type FormEvent } from "react";
 import { signInWithEmail, signUpWithEmail, type AuthState } from "@/app/actions/customer/auth";
 import { Busy } from "@/components/loading/brand-loader";
-import { emailError, emailSuggestion, passwordError } from "@/lib/validate";
+import { emailError, emailSuggestion } from "@/lib/validate";
 
 type Mode = "signin" | "signup";
 type Fields = NonNullable<NonNullable<AuthState>["fields"]>;
@@ -21,7 +21,7 @@ function Field({ id, label, error, children }: { id: string; label: string; erro
   );
 }
 
-export function LoginForm({ next, google, initialError, initialMode }: { next: string; google: boolean; initialError?: string; initialMode: Mode }) {
+export function LoginForm({ next, google, canReset, notice, initialError, initialMode }: { next: string; google: boolean; canReset: boolean; notice?: string; initialError?: string; initialMode: Mode }) {
   const [mode, setMode] = useState<Mode>(initialMode);
   const [fromGoogle, setFromGoogle] = useState(initialError);
   const choose = (m: Mode) => { setMode(m); setFromGoogle(undefined); };
@@ -47,8 +47,9 @@ export function LoginForm({ next, google, initialError, initialMode }: { next: s
             <div className="my-5 flex items-center gap-3 text-[13px] text-muted"><span className="h-px flex-1 bg-line-strong" />or with email<span className="h-px flex-1 bg-line-strong" /></div>
           </>
         )}
+        {notice && !signup && <p role="status" className="mb-5 rounded-lg border border-green-300 bg-green-50 px-3 py-2.5 text-[14px] text-green-900">{notice}</p>}
         {/* key: each tab starts with its own clean errors */}
-        <EmailForm key={mode} signup={signup} next={next} initialError={fromGoogle} email={typed} onEmail={setTyped} />
+        <EmailForm key={mode} signup={signup} canReset={canReset} next={next} initialError={fromGoogle} email={typed} onEmail={setTyped} />
         <p className="mt-6 text-center text-[14px] text-body">
           {signup ? "Already have an account?" : "New to Canup?"}{" "}
           <button type="button" onClick={() => choose(signup ? "signin" : "signup")} className="font-semibold text-accent hover:underline">{signup ? "Sign in" : "Create an account"}</button>
@@ -58,7 +59,7 @@ export function LoginForm({ next, google, initialError, initialMode }: { next: s
   );
 }
 
-function EmailForm({ signup, next, initialError, email, onEmail }: { signup: boolean; next: string; initialError?: string; email: string; onEmail: (v: string) => void }) {
+function EmailForm({ signup, canReset, next, initialError, email, onEmail }: { signup: boolean; canReset: boolean; next: string; initialError?: string; email: string; onEmail: (v: string) => void }) {
   const [state, submit, pending] = useActionState<AuthState, FormData>(signup ? signUpWithEmail : signInWithEmail, undefined);
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -70,7 +71,7 @@ function EmailForm({ signup, next, initialError, email, onEmail }: { signup: boo
   const checks: Record<keyof Fields, () => string | null> = {
     name: () => (!signup || name.trim().length >= 2 ? null : "Enter your name."),
     email: () => emailError(email),
-    password: () => (signup ? passwordError(password) : password ? null : "Enter your password."),
+    password: () => (signup || password ? null : "Enter your password."), // sign-up asks for it after the email link
   };
   const checkAll = (e: FormEvent) => {
     const found: Fields = {};
@@ -81,6 +82,14 @@ function EmailForm({ signup, next, initialError, email, onEmail }: { signup: boo
   const fix = (k: keyof Fields) => setLocal((x) => ((x ?? state?.fields)?.[k] ? { ...(x ?? state?.fields), [k]: undefined } : x));
   const aria = (k: keyof Fields) => ({ id: k, name: k, "aria-invalid": !!errors[k], "aria-describedby": errors[k] ? `${k}-err` : undefined, onBlur: (e: { target: { value: string } }) => leave(k, e.target.value) });
   const suggestion = emailSuggestion(email);
+
+  if (state?.sent) {
+    return (
+      <div id="auth-panel" role="tabpanel" aria-labelledby="tab-signup">
+        <p role="status" className="text-[15px] leading-relaxed text-ink"><b>Check your email.</b> We&apos;ve sent a link to <b className="break-all">{state.email}</b>. Open it to choose your password and finish creating your account. It works for 24 hours. Check your spam folder too.</p>
+      </div>
+    );
+  }
 
   return (
     <form id="auth-panel" role="tabpanel" aria-labelledby={`tab-${signup ? "signup" : "signin"}`} action={submit} onSubmit={checkAll} noValidate className="space-y-4">
@@ -95,17 +104,18 @@ function EmailForm({ signup, next, initialError, email, onEmail }: { signup: boo
         <input {...aria("email")} type="email" autoComplete={signup ? "email" : "username"} maxLength={254} placeholder="name@company.com" value={email} onChange={(e) => { onEmail(e.target.value); fix("email"); }} className={input} />
         {suggestion && <p className="mt-1.5 text-[13px] text-body">Did you mean <button type="button" onClick={() => { onEmail(suggestion); fix("email"); }} className="font-semibold text-accent underline">{suggestion}</button>?</p>}
       </Field>
-      <Field id="password" label="Password" error={errors.password}>
+      {!signup && <Field id="password" label="Password" error={errors.password}>
         <div className="relative">
-          <input {...aria("password")} type={show ? "text" : "password"} autoComplete={signup ? "new-password" : "current-password"} maxLength={200} value={password} onChange={(e) => { setPassword(e.target.value); fix("password"); }} className={`${input} pr-16`} />
+          <input {...aria("password")} type={show ? "text" : "password"} autoComplete="current-password" maxLength={200} value={password} onChange={(e) => { setPassword(e.target.value); fix("password"); }} className={`${input} pr-16`} />
           <button type="button" onClick={() => setShow((v) => !v)} aria-pressed={show} aria-label={show ? "Hide password" : "Show password"} className="absolute inset-y-0 right-0 px-4 text-[13px] font-semibold text-body hover:text-ink">{show ? "Hide" : "Show"}</button>
         </div>
-        {signup && !errors.password && <p className="mt-1.5 text-[13px] text-muted">At least 8 characters.</p>}
-      </Field>
+      </Field>}
+      {signup && <p className="text-[13px] text-muted">We&apos;ll email you a link to choose your password.</p>}
       <button disabled={pending} className="h-12 w-full rounded-full bg-accent text-[15px] font-bold text-snow transition-colors hover:bg-accent-hover disabled:opacity-60">
-        {pending ? <Busy>{signup ? "Creating account…" : "Signing in…"}</Busy> : signup ? "Create account" : "Sign in"}
+        {pending ? <Busy>{signup ? "Sending link…" : "Signing in…"}</Busy> : signup ? "Create account" : "Sign in"}
       </button>
-      {!signup && <p className="text-center text-[13px] text-muted">Forgot your password? Continue with Google using the same email, or <Link href="/support" className="text-ink underline">contact support</Link>.</p>}
+      {!signup && canReset && <p className="text-center text-[14px]"><Link href="/forgot-password" className="text-ink underline">Forgot your password?</Link></p>}
+      {!signup && !canReset && <p className="text-center text-[13px] text-muted">Forgot your password? Continue with Google using the same email, or <Link href="/support" className="text-ink underline">contact support</Link>.</p>}
     </form>
   );
 }

@@ -173,7 +173,10 @@ These validators apply to every write, including raw `updateOne`/`$inc` that ski
 | `NEXT_PUBLIC_INSTAGRAM_URL`, `NEXT_PUBLIC_FACEBOOK_URL` | Canup profiles; icons are hidden until set |
 | `NEXT_PUBLIC_STORE_TIMEZONE` | IANA time zone such as `Australia/Sydney` for reports, offers and emails; default UTC |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in |
-| `SMTP_*`, `EMAIL_*` | outgoing email |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | outgoing email |
+| `EMAIL_FROM_ADDRESS`, `EMAIL_FROM_NAME`, `EMAIL_REPLY_TO` | sender shown to customers |
+| `EMAIL_ADMIN_TO`, `SMS_ADMIN_TO` | who is told about new orders |
+| `SMS_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | outgoing SMS |
 | `CRON_SECRET` | protects the scheduled endpoints |
 
 ## 10. API surface (first-party contracts)

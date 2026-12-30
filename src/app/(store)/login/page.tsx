@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCustomer } from "@/server/auth/customer-session";
 import { googleConfigured } from "@/server/auth/google";
+import { emailConfigured } from "@/server/notify/email";
 import { safeNext } from "@/lib/safe-next";
 import { LoginForm } from "./login-form";
 
@@ -21,7 +22,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const err = typeof sp.error === "string" ? ERRORS[sp.error] ?? "Sign-in failed. Please try again." : undefined;
   return (
     <section className="mx-auto w-[92%] max-w-md py-12 lg:py-20">
-      <LoginForm next={next} google={googleConfigured()} initialError={err} initialMode={sp.mode === "signup" ? "signup" : "signin"} />
+      <LoginForm next={next} google={googleConfigured()} canReset={emailConfigured()} notice={sp.created === "1" ? "Your account is ready. Sign in with your email and password." : sp.reset === "1" ? "Password changed. Sign in with your new password." : undefined} initialError={err} initialMode={sp.mode === "signup" ? "signup" : "signin"} />
     </section>
   );
 }

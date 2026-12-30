@@ -54,3 +54,9 @@ export function passwordError(value: string): string | null {
   if (/^(.)\1+$/.test(value) || ["password", "password1", "12345678", "123456789", "qwertyui", "qwerty123"].includes(value.toLowerCase())) return "That password is too easy to guess.";
   return null;
 }
+
+/** A newly chosen password and its repeat. */
+export function newPasswordError(password: unknown, confirm: unknown): string | null {
+  const p = String(password ?? "");
+  return passwordError(p) ?? (p === String(confirm ?? "") ? null : "The two passwords don't match.");
+}

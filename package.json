@@ -9,6 +9,7 @@
     "lint": "eslint",
     "canup:setup-db": "tsx scripts/canup/setup-db.ts",
     "gmail:auth": "tsx --env-file=.env scripts/canup/gmail-auth.ts",
+    "notify:test": "NODE_OPTIONS=--conditions=react-server tsx scripts/canup/notify-test.ts",
     "cod:test": "NODE_OPTIONS=--conditions=react-server tsx scripts/canup/test-cod.ts",
     "canup:create-admin": "tsx scripts/canup/create-admin.ts",
     "canup:migrate-images": "tsx scripts/canup/migrate-images.ts"

@@ -2,7 +2,7 @@ import "server-only";
 import { Types } from "mongoose";
 import { db } from "@/server/db";
 import { Inventory, Order, Payment, Product } from "@/server/models";
-import { safeEqual, sha256 } from "@/server/auth/crypto";
+import { guestTokenValid } from "@/server/auth/crypto";
 import { isOrderNumber } from "@/lib/order-number";
 import { addDays, fromStoreTime } from "@/lib/time";
 import { addressLines } from "@/lib/countries";
@@ -120,7 +120,7 @@ export async function getOrderByToken(orderNumber: string, token: string) {
   if (!isOrderNumber(orderNumber) || !token || token.length > 80) return null;
   await db();
   const o = (await Order.findOne({ orderNumber }, "+accessTokenHash").lean()) as unknown as { accessTokenHash?: string } | null;
-  if (!o?.accessTokenHash || !safeEqual(sha256(token), o.accessTokenHash)) return null;
+  if (!o || !guestTokenValid(orderNumber, token, o.accessTokenHash)) return null;
   return fetchDetail({ orderNumber });
 }
 
